@@ -11,6 +11,7 @@ public partial class App : Application
             MessageBox.Show(args.Exception.Message, "TasmoPanel – chyba", MessageBoxButton.OK, MessageBoxImage.Error);
             args.Handled = true;
         };
+        Services.ThemeManager.Start();
         base.OnStartup(e);
     }
 }

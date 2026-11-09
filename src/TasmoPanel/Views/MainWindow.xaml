@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:TasmoPanel.ViewModels"
         Title="TasmoPanel" Width="1100" Height="720" MinWidth="640" MinHeight="420"
-        Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}"
+        Background="{DynamicResource BgBrush}" Foreground="{DynamicResource TextBrush}"
         FontFamily="Segoe UI" WindowStartupLocation="CenterScreen"
         Icon="/Assets/app.ico">
 
@@ -11,8 +11,8 @@
         <!-- Big round power button per relay channel -->
         <Style x:Key="PowerButton" TargetType="Button">
             <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Background" Value="#3A3D44"/>
-            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource PowerOffBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -26,7 +26,7 @@
                                       Data="M 5.4,4.45 A 8,8 0 1 0 14.6,4.45 M 10,1 L 10,9.5"/>
                             </Grid>
                             <TextBlock x:Name="ChannelLabel" Text="{Binding Label}" FontSize="11" HorizontalAlignment="Center"
-                                       Foreground="{StaticResource MutedBrush}" Margin="0,3,0,0"/>
+                                       Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0"/>
                         </StackPanel>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
@@ -41,14 +41,14 @@
             </Setter>
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsOn}" Value="True">
-                    <Setter Property="Background" Value="{StaticResource AccentBrush}"/>
-                    <Setter Property="Foreground" Value="{StaticResource AccentTextBrush}"/>
+                    <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
+                    <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
                 </DataTrigger>
             </Style.Triggers>
         </Style>
 
         <Style x:Key="RoomItem" TargetType="ListBoxItem">
-            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
@@ -58,10 +58,10 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource CardBrush}"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CardBrush}"/>
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource CardHoverBrush}"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CardHoverBrush}"/>
                                 <Setter Property="FontWeight" Value="SemiBold"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -72,7 +72,7 @@
 
         <DataTemplate x:Key="DeviceCard" DataType="{x:Type vm:DeviceViewModel}">
             <Border x:Name="Card" Width="300" Margin="0,0,14,14" Padding="16" CornerRadius="10"
-                    Background="{StaticResource CardBrush}" BorderThickness="1" BorderBrush="Transparent">
+                    Background="{DynamicResource CardBrush}" BorderThickness="1" BorderBrush="Transparent">
                 <StackPanel>
                     <!-- Header -->
                     <Grid>
@@ -82,7 +82,7 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel>
                             <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                            <TextBlock Text="{Binding Subtitle}" FontSize="11.5" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,0"/>
+                            <TextBlock Text="{Binding Subtitle}" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
                             <Button Style="{StaticResource IconButton}" Content="&#xE70F;" ToolTip="Upravit"
@@ -95,7 +95,7 @@
                     </Grid>
 
                     <!-- Offline -->
-                    <TextBlock Text="{Binding Error, TargetNullValue=Offline}" Foreground="{StaticResource DangerBrush}"
+                    <TextBlock Text="{Binding Error, TargetNullValue=Offline}" Foreground="{DynamicResource DangerBrush}"
                                FontSize="12" Margin="0,12,0,0" TextWrapping="Wrap"
                                Visibility="{Binding IsOffline, Converter={StaticResource BoolToVis}}"/>
 
@@ -118,13 +118,13 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="40"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="&#xE706;" FontFamily="{StaticResource IconFont}" Foreground="{StaticResource MutedBrush}"
+                        <TextBlock Text="&#xE706;" FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource MutedBrush}"
                                    VerticalAlignment="Center" Margin="0,0,8,0"/>
                         <Slider Grid.Column="1" Minimum="0" Maximum="100" VerticalAlignment="Center"
                                 IsMoveToPointEnabled="True" SmallChange="1" LargeChange="10"
                                 Value="{Binding Dimmer, Delay=350}"/>
                         <TextBlock Grid.Column="2" Text="{Binding Dimmer, StringFormat={}{0} %}" TextAlignment="Right"
-                                   VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" FontSize="12"/>
+                                   VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" FontSize="12"/>
                     </Grid>
 
                     <!-- Colors -->
@@ -140,7 +140,7 @@
                                         CommandParameter="{Binding}">
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
-                                            <Ellipse Fill="{Binding}" Stroke="#55FFFFFF" StrokeThickness="1"/>
+                                            <Ellipse Fill="{Binding}" Stroke="{DynamicResource SwatchStrokeBrush}" StrokeThickness="1"/>
                                         </ControlTemplate>
                                     </Button.Template>
                                 </Button>
@@ -157,7 +157,7 @@
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="{Binding Label}" Foreground="{StaticResource MutedBrush}" FontSize="12"/>
+                                    <TextBlock Text="{Binding Label}" Foreground="{DynamicResource MutedBrush}" FontSize="12"/>
                                     <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="12" FontWeight="SemiBold"/>
                                 </Grid>
                             </DataTemplate>
@@ -167,7 +167,7 @@
             </Border>
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding AnyOn}" Value="True">
-                    <Setter TargetName="Card" Property="BorderBrush" Value="#66F2A93B"/>
+                    <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource CardOnBorderBrush}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsOffline}" Value="True">
                     <Setter TargetName="Card" Property="Opacity" Value="0.6"/>
@@ -183,15 +183,15 @@
         </Grid.ColumnDefinitions>
 
         <!-- Sidebar: rooms -->
-        <Border Background="{StaticResource PanelBrush}">
+        <Border Background="{DynamicResource PanelBrush}">
             <DockPanel Margin="14,18">
                 <TextBlock DockPanel.Dock="Top" Text="TasmoPanel" FontSize="20" FontWeight="Bold" Margin="6,0,0,4"/>
                 <TextBlock DockPanel.Dock="Top" Text="Lokální ovládání bez cloudu" FontSize="11.5"
-                           Foreground="{StaticResource MutedBrush}" Margin="6,0,0,18"/>
+                           Foreground="{DynamicResource MutedBrush}" Margin="6,0,0,18"/>
                 <TextBlock DockPanel.Dock="Top" Text="MÍSTNOSTI" FontSize="11" FontWeight="SemiBold"
-                           Foreground="{StaticResource MutedBrush}" Margin="6,0,0,6"/>
+                           Foreground="{DynamicResource MutedBrush}" Margin="6,0,0,6"/>
                 <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" FontSize="11.5" TextWrapping="Wrap"
-                           Foreground="{StaticResource MutedBrush}" Margin="6,12,0,0"/>
+                           Foreground="{DynamicResource MutedBrush}" Margin="6,12,0,0"/>
                 <ListBox ItemsSource="{Binding Rooms}" SelectedItem="{Binding SelectedRoom}"
                          Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource RoomItem}"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
@@ -225,7 +225,7 @@
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="Rozsah IP:" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"
+                <TextBlock Text="Rozsah IP:" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"
                            FontSize="12.5" Margin="0,0,8,0"/>
                 <TextBox Grid.Column="1" Text="{Binding ScanRange, UpdateSourceTrigger=PropertyChanged}"
                          ToolTip="Např. 192.168.1.0/24, 192.168.2.10-60 nebo jednotlivé adresy oddělené čárkou"/>
@@ -246,10 +246,10 @@
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="380"
                             Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}">
                     <TextBlock Text="&#xE957;" FontFamily="{StaticResource IconFont}" FontSize="40"
-                               HorizontalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
+                               HorizontalAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
                     <TextBlock Text="Zatím žádná zařízení" FontSize="16" FontWeight="SemiBold"
                                HorizontalAlignment="Center" Margin="0,12,0,4"/>
-                    <TextBlock TextWrapping="Wrap" TextAlignment="Center" Foreground="{StaticResource MutedBrush}"
+                    <TextBlock TextWrapping="Wrap" TextAlignment="Center" Foreground="{DynamicResource MutedBrush}"
                                Text="Klikni na „Hledat zařízení“ – aplikace projde zadaný rozsah IP a najde zařízení Tasmota a Shelly. Nebo přidej zařízení ručně podle IP adresy."/>
                 </StackPanel>
             </Grid>

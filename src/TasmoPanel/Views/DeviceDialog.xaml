@@ -3,14 +3,14 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Zařízení" Width="400" SizeToContent="Height" ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
-        Background="{StaticResource PanelBrush}" Foreground="{StaticResource TextBrush}" FontFamily="Segoe UI">
+        Background="{DynamicResource PanelBrush}" Foreground="{DynamicResource TextBrush}" FontFamily="Segoe UI">
     <StackPanel Margin="20">
         <TextBlock x:Name="Heading" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,14"/>
 
-        <TextBlock Text="Název" Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,0,0,4"/>
+        <TextBlock Text="Název" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,0,0,4"/>
         <TextBox x:Name="NameBox" Margin="0,0,0,12"/>
 
-        <TextBlock Text="IP adresa nebo hostname" Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,0,0,4"/>
+        <TextBlock Text="IP adresa nebo hostname" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,0,0,4"/>
         <Grid Margin="0,0,0,12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
@@ -21,15 +21,15 @@
                     ToolTip="Zjistit typ a název zařízení">Rozpoznat</Button>
         </Grid>
 
-        <TextBlock Text="Typ" Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,0,0,4"/>
+        <TextBlock Text="Typ" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,0,0,4"/>
         <ComboBox x:Name="KindBox" Margin="0,0,0,12" Padding="6,5"/>
 
-        <TextBlock Text="Místnost" Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,0,0,4"/>
+        <TextBlock Text="Místnost" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,0,0,4"/>
         <ComboBox x:Name="RoomBox" IsEditable="True" Margin="0,0,0,12" Padding="6,5"/>
 
-        <TextBlock Text="Heslo webového rozhraní (nepovinné)" Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,0,0,4"/>
+        <TextBlock Text="Heslo webového rozhraní (nepovinné)" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,0,0,4"/>
         <PasswordBox x:Name="PasswordBox" Margin="0,0,0,6"/>
-        <TextBlock x:Name="Info" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"/>
+        <TextBlock x:Name="Info" Foreground="{DynamicResource MutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"/>
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
             <Button Style="{StaticResource FlatButton}" IsCancel="True" Margin="0,0,8,0" MinWidth="80">Zrušit</Button>
