@@ -4,33 +4,37 @@
         xmlns:vm="clr-namespace:TasmoPanel.ViewModels"
         Title="TasmoPanel" Width="1100" Height="720" MinWidth="640" MinHeight="420"
         Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}"
-        FontFamily="Segoe UI" WindowStartupLocation="CenterScreen">
+        FontFamily="Segoe UI" WindowStartupLocation="CenterScreen"
+        Icon="/Assets/app.ico">
 
     <Window.Resources>
         <!-- Big round power button per relay channel -->
         <Style x:Key="PowerButton" TargetType="Button">
-            <Setter Property="Width" Value="52"/>
-            <Setter Property="Height" Value="52"/>
-            <Setter Property="Margin" Value="0,0,10,0"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Background" Value="#3A3D44"/>
             <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Grid>
-                            <Ellipse x:Name="Circle" Fill="{TemplateBinding Background}"/>
-                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <TextBlock Text="&#xE7E8;" FontFamily="{StaticResource IconFont}" FontSize="18"
-                                           HorizontalAlignment="Center" Foreground="{TemplateBinding Foreground}"/>
-                                <TextBlock Text="{Binding Label}" FontSize="10" HorizontalAlignment="Center"
-                                           Foreground="{TemplateBinding Foreground}"/>
-                            </StackPanel>
-                        </Grid>
+                        <StackPanel Background="Transparent">
+                            <Grid Width="52" Height="52">
+                                <Ellipse x:Name="Circle" Fill="{TemplateBinding Background}"/>
+                                <!-- Power glyph drawn as a path so it sits exactly in the centre of the circle -->
+                                <Path Width="20" Height="20" Stretch="None" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                      Stroke="{TemplateBinding Foreground}" StrokeThickness="2.2"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      Data="M 5.4,4.45 A 8,8 0 1 0 14.6,4.45 M 10,1 L 10,9.5"/>
+                            </Grid>
+                            <TextBlock x:Name="ChannelLabel" Text="{Binding Label}" FontSize="11" HorizontalAlignment="Center"
+                                       Foreground="{StaticResource MutedBrush}" Margin="0,3,0,0"/>
+                        </StackPanel>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Circle" Property="Opacity" Value="0.85"/>
                             </Trigger>
+                            <DataTrigger Binding="{Binding Label}" Value="">
+                                <Setter TargetName="ChannelLabel" Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>

@@ -15,7 +15,26 @@ Podporováno: Tasmota (HTTP `/cm`), Shelly Gen1 (`/status`, `/relay`, `/light`),
 
 Seznam zařízení se ukládá do `%APPDATA%\TasmoPanel\devices.json`.
 
-## Sestavení a spuštění
+## Sestavení
+
+Vyžaduje .NET 8 SDK.
+
 ```
-dotnet run --project src/TasmoPanel
+dotnet publish src/TasmoPanel/TasmoPanel.csproj -c Release -o publish
+```
+
+Výsledkem je jediný samostatný soubor `publish/TasmoPanel.exe` (bez instalátoru, na cílovém PC není potřeba .NET runtime). Stačí ho zkopírovat kamkoli, spustit a připnout na hlavní panel.
+
+Pro vývoj: `dotnet run --project src/TasmoPanel`
+
+Ikonu generuje `tools/make-icon.ps1` (PowerShell 7).
+
+## Testovací nástroj
+
+`tools/TasmoCli` sdílí kód s aplikací a umožňuje vyzkoušet hledání a ovládání bez okna:
+
+```
+dotnet run --project tools/TasmoCli -- scan 192.168.2.0/24
+dotnet run --project tools/TasmoCli -- state 192.168.2.192
+dotnet run --project tools/TasmoCli -- power 192.168.2.192 on
 ```

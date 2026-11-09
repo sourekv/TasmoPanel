@@ -8,7 +8,26 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>TasmoPanel</AssemblyName>
     <RootNamespace>TasmoPanel</RootNamespace>
-    <Version>0.1.0</Version>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+
+    <Product>TasmoPanel</Product>
+    <AssemblyTitle>TasmoPanel</AssemblyTitle>
+    <Description>Local control of Tasmota and Shelly devices</Description>
+    <Version>0.2.0</Version>
+
+    <!-- Single self-contained .exe, no .NET runtime needed on the target PC. -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>embedded</DebugType>
+    <SatelliteResourceLanguages>cs</SatelliteResourceLanguages>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Window title bar icon (the .exe icon comes from ApplicationIcon). -->
+    <Resource Include="Assets\app.ico" />
+  </ItemGroup>
 
 </Project>
