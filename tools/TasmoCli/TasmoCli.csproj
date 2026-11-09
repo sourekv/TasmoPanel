@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Small console tool for testing discovery and drivers without the UI. Shares source with the app. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/TasmoPanel/Models/*.cs" LinkBase="Shared/Models" />
+    <Compile Include="../../src/TasmoPanel/Services/Discovery.cs;../../src/TasmoPanel/Services/DeviceDriver.cs" LinkBase="Shared/Services" />
+  </ItemGroup>
+</Project>

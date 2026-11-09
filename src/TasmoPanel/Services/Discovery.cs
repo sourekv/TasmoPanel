@@ -10,15 +10,24 @@ namespace TasmoPanel.Services;
 /// <summary>Finds Tasmota and Shelly devices by probing hosts in the local network.</summary>
 public static class Discovery
 {
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMilliseconds(1500) };
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(4) };
 
-    /// <summary>All /24 subnets of active IPv4 interfaces, e.g. "192.168.1.0/24".</summary>
+    /// <summary>
+    /// /24 subnets of active IPv4 interfaces, e.g. "192.168.1.0/24". Prefers interfaces with a
+    /// default gateway (real LANs) over host-only networks of VirtualBox, Hyper-V, WSL and similar.
+    /// </summary>
     public static List<string> LocalRanges()
     {
+        var nics = NetworkInterface.GetAllNetworkInterfaces()
+            .Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback)
+            .ToList();
+        var withGateway = nics.Where(n => n.GetIPProperties().GatewayAddresses
+            .Any(g => g.Address.AddressFamily == AddressFamily.InterNetwork && !g.Address.Equals(IPAddress.Any))).ToList();
+        if (withGateway.Count > 0) nics = withGateway;
+
         var ranges = new List<string>();
-        foreach (var nic in NetworkInterface.GetAllNetworkInterfaces())
+        foreach (var nic in nics)
         {
-            if (nic.OperationalStatus != OperationalStatus.Up || nic.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
             foreach (var ua in nic.GetIPProperties().UnicastAddresses)
             {
                 if (ua.Address.AddressFamily != AddressFamily.InterNetwork) continue;
@@ -67,37 +76,61 @@ public static class Discovery
         return result.Distinct().ToList();
     }
 
+    /// <summary>
+    /// Scans in two passes. ESP devices in power-save mode (Tasmota "Sleep") that are not yet in the
+    /// PC's ARP cache can take well over a second to accept the first connection, especially while
+    /// the scan floods the Wi-Fi with ARP requests. Hosts that did not answer in pass 1 get a
+    /// second, slower attempt with fewer parallel connections.
+    /// </summary>
     public static async Task<List<DeviceConfig>> ScanAsync(IEnumerable<IPAddress> hosts, IProgress<(int done, int total)>? progress, CancellationToken ct)
     {
         var list = hosts.ToList();
         var found = new List<DeviceConfig>();
-        int done = 0;
-        using var gate = new SemaphoreSlim(64);
+        var silent = new List<IPAddress>();
+        int total = list.Count * 2, done = 0;
 
-        var tasks = list.Select(async ip =>
+        async Task Pass(List<IPAddress> targets, int connectTimeoutMs, int parallel, bool collectSilent)
         {
-            await gate.WaitAsync(ct);
-            try
+            using var gate = new SemaphoreSlim(parallel);
+            await Task.WhenAll(targets.Select(async ip =>
             {
-                var dev = await ProbeAsync(ip.ToString(), ct);
-                if (dev != null) lock (found) found.Add(dev);
-            }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-            catch { /* not a device */ }
-            finally
-            {
-                gate.Release();
-                progress?.Report((Interlocked.Increment(ref done), list.Count));
-            }
-        });
-        await Task.WhenAll(tasks);
+                await gate.WaitAsync(ct);
+                try
+                {
+                    var result = await ProbeHostAsync(ip.ToString(), connectTimeoutMs, ct);
+                    if (result.Device != null) lock (found) found.Add(result.Device);
+                    else if (!result.PortOpen && collectSilent) lock (silent) silent.Add(ip);
+                }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+                catch { /* not a device */ }
+                finally
+                {
+                    gate.Release();
+                    progress?.Report((Interlocked.Increment(ref done), total));
+                }
+            }));
+        }
+
+        await Pass(list, connectTimeoutMs: 1500, parallel: 48, collectSilent: true);
+        total = list.Count + silent.Count;
+        progress?.Report((done, total));
+        await Pass(silent, connectTimeoutMs: 2500, parallel: 64, collectSilent: false);
+
         return found.OrderBy(d => ToUInt(IPAddress.Parse(d.Host))).ToList();
     }
 
     /// <summary>Identifies a single host. Returns null if it is not a supported device.</summary>
-    public static async Task<DeviceConfig?> ProbeAsync(string host, CancellationToken ct)
+    public static async Task<DeviceConfig?> ProbeAsync(string host, CancellationToken ct) =>
+        (await ProbeHostAsync(host, 3000, ct)).Device;
+
+    private static async Task<(bool PortOpen, DeviceConfig? Device)> ProbeHostAsync(string host, int connectTimeoutMs, CancellationToken ct)
     {
-        if (!await IsPortOpenAsync(host, 80, 400, ct)) return null;
+        if (!await IsPortOpenAsync(host, 80, connectTimeoutMs, ct)) return (false, null);
+        return (true, await IdentifyAsync(host, ct));
+    }
+
+    private static async Task<DeviceConfig?> IdentifyAsync(string host, CancellationToken ct)
+    {
 
         // Tasmota
         try
