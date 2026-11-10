@@ -37,26 +37,25 @@ public class RoomItem : ObservableObject
     public void LanguageChanged() => OnPropertyChanged(nameof(Display));
 }
 
-/// <summary>Item of the Settings → Language menu. Code null = follow Windows.</summary>
-public class LanguageOption : ObservableObject
+/// <summary>Checkable item of a settings submenu (Language, Theme). Code null = same as Windows.</summary>
+public class MenuOption : ObservableObject
 {
+    private readonly Func<string> _display;
     private bool _isSelected;
 
-    public LanguageOption(string? code, string nativeName)
+    public MenuOption(string? code, Func<string> display, Action<MenuOption> select)
     {
         Code = code;
-        NativeName = nativeName;
+        _display = display;
+        SelectCommand = new RelayCommand(_ => select(this));
     }
 
     public string? Code { get; }
-    private string NativeName { get; }
-
-    /// <summary>Language names are always shown in their own language; only "System" is translated.</summary>
-    public string Display => Code == null ? L.LanguageAuto : NativeName;
+    public string Display => _display();
     public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value); }
 
-    /// <summary>Set by the main view model; menu items in a popup cannot reach the window's DataContext.</summary>
-    public ICommand? SelectCommand { get; set; }
+    /// <summary>Own command, because menu items in a popup cannot reach the window's DataContext.</summary>
+    public ICommand SelectCommand { get; }
 
     public void LanguageChanged() => OnPropertyChanged(nameof(Display));
 }
@@ -83,10 +82,13 @@ public class MainViewModel : ObservableObject
         _scanRange = string.Join(", ", Discovery.LocalRanges());
         RebuildRooms();
 
-        LanguageOptions.Add(new LanguageOption(null, ""));
-        foreach (var lang in L.Languages) LanguageOptions.Add(new LanguageOption(lang.Code, lang.Name));
-        foreach (var option in LanguageOptions) option.SelectCommand = new RelayCommand(_ => SetLanguage(option));
-        MarkSelectedLanguage();
+        // Language names are always shown in their own language; only "Same as Windows" is translated.
+        LanguageOptions.Add(new MenuOption(null, () => L.SameAsWindows, SetLanguage));
+        foreach (var lang in L.Languages) LanguageOptions.Add(new MenuOption(lang.Code, () => lang.Name, SetLanguage));
+        ThemeOptions.Add(new MenuOption(null, () => L.SameAsWindows, SetTheme));
+        ThemeOptions.Add(new MenuOption(ThemeManager.LightCode, () => L.ThemeLight, SetTheme));
+        ThemeOptions.Add(new MenuOption(ThemeManager.DarkCode, () => L.ThemeDark, SetTheme));
+        MarkSelected();
 
         ScanCommand = new RelayCommand(_ => ToggleScanAsync());
         AddCommand = new RelayCommand(_ => AddDevice());
@@ -110,7 +112,8 @@ public class MainViewModel : ObservableObject
     public ObservableCollection<DeviceViewModel> Devices { get; } = new();
     public ICollectionView View { get; }
     public ObservableCollection<RoomItem> Rooms { get; } = new();
-    public ObservableCollection<LanguageOption> LanguageOptions { get; } = new();
+    public ObservableCollection<MenuOption> LanguageOptions { get; } = new();
+    public ObservableCollection<MenuOption> ThemeOptions { get; } = new();
 
     public RoomItem SelectedRoom
     {
@@ -180,25 +183,38 @@ public class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(IsEmpty));
     }
 
-    private void SetLanguage(LanguageOption? option)
+    private void SetLanguage(MenuOption option)
     {
-        if (option == null) return;
         _settings.Language = option.Code;
-        try { _settings.Save(); }
-        catch (Exception ex) { ShowError(L.SaveFailed(ex.Message)); }
+        SaveSettings();
         L.Current = L.Resolve(option.Code);
-        MarkSelectedLanguage();
+        MarkSelected();
     }
 
-    private void MarkSelectedLanguage()
+    private void SetTheme(MenuOption option)
     {
-        foreach (var o in LanguageOptions) o.IsSelected = o.Code == _settings.Language;
+        _settings.Theme = option.Code;
+        SaveSettings();
+        ThemeManager.SetPreference(option.Code);
+        MarkSelected();
+    }
+
+    private void SaveSettings()
+    {
+        try { _settings.Save(); }
+        catch (Exception ex) { ShowError(L.SaveFailed(ex.Message)); }
+    }
+
+    private void MarkSelected()
+    {
+        foreach (var o in LanguageOptions) o.IsSelected = o.Code == (L.IsSupported(_settings.Language) ? _settings.Language : null);
+        foreach (var o in ThemeOptions) o.IsSelected = o.Code == (ThemeManager.IsSupported(_settings.Theme) ? _settings.Theme : null);
     }
 
     private void OnLanguageChanged()
     {
         foreach (var r in Rooms) r.LanguageChanged();
-        foreach (var o in LanguageOptions) o.LanguageChanged();
+        foreach (var o in LanguageOptions.Concat(ThemeOptions)) o.LanguageChanged();
         foreach (var d in Devices) d.LanguageChanged();
         OnPropertyChanged(nameof(RoomTitle));
         OnPropertyChanged(nameof(ScanButtonText));

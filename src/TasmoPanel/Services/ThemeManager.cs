@@ -7,8 +7,8 @@ using Microsoft.Win32;
 namespace TasmoPanel.Services;
 
 /// <summary>
-/// Follows the Windows "app mode" (Settings → Personalization → Colors → light/dark) and swaps
-/// the brush resources in App.Resources. XAML uses DynamicResource, so everything repaints live.
+/// Applies the light or dark palette: the user's choice from Settings → Theme, or by default the
+/// Windows "app mode" (Settings → Personalization → Colors). Swaps the brush resources in App.Resources. XAML uses DynamicResource, so everything repaints live.
 /// </summary>
 public static class ThemeManager
 {
@@ -48,17 +48,26 @@ public static class ThemeManager
         ["SwatchStrokeBrush"] = "#40000000",
     };
 
+    public const string LightCode = "light";
+    public const string DarkCode = "dark";
+
     public static bool IsDark { get; private set; } = true;
 
-    public static void Start()
+    /// <summary>User choice: null = follow Windows, "light" or "dark".</summary>
+    public static string? Preference { get; private set; }
+
+    public static bool IsSupported(string? code) => code is LightCode or DarkCode;
+
+    public static void Start(string? preference)
     {
-        Apply(ReadSystemIsDark());
+        Preference = IsSupported(preference) ? preference : null;
+        Apply(EffectiveIsDark());
         SystemEvents.UserPreferenceChanged += (_, e) =>
         {
             if (e.Category is not (UserPreferenceCategory.General or UserPreferenceCategory.Color)) return;
             Application.Current?.Dispatcher.BeginInvoke(() =>
             {
-                var dark = ReadSystemIsDark();
+                var dark = EffectiveIsDark();
                 if (dark != IsDark) Apply(dark);
             });
         };
@@ -67,12 +76,30 @@ public static class ThemeManager
             new RoutedEventHandler((s, _) => ApplyTitleBar((Window)s)));
     }
 
+    /// <summary>Switches to the chosen mode (null = follow Windows) and repaints at once.</summary>
+    public static void SetPreference(string? preference)
+    {
+        Preference = IsSupported(preference) ? preference : null;
+        var dark = EffectiveIsDark();
+        if (dark != IsDark) Apply(dark);
+    }
+
+    /// <summary>Test override (TASMOPANEL_THEME), then the user's choice, then Windows.</summary>
+    public static bool EffectiveIsDark()
+    {
+        var forced = Environment.GetEnvironmentVariable("TASMOPANEL_THEME")?.ToLowerInvariant();
+        var mode = IsSupported(forced) ? forced : Preference;
+        return mode switch
+        {
+            LightCode => false,
+            DarkCode => true,
+            _ => ReadSystemIsDark(),
+        };
+    }
+
+    /// <summary>Windows "app mode" from the registry; missing or unreadable means dark.</summary>
     public static bool ReadSystemIsDark()
     {
-        // Override for testing without touching Windows settings: TASMOPANEL_THEME=light|dark
-        var forced = Environment.GetEnvironmentVariable("TASMOPANEL_THEME");
-        if (string.Equals(forced, "light", StringComparison.OrdinalIgnoreCase)) return false;
-        if (string.Equals(forced, "dark", StringComparison.OrdinalIgnoreCase)) return true;
         try
         {
             using var key = Registry.CurrentUser.OpenSubKey(PersonalizeKey);

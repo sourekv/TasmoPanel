@@ -231,6 +231,15 @@
                                         </Style>
                                     </MenuItem.ItemContainerStyle>
                                 </MenuItem>
+                                <MenuItem Header="{loc:T MenuTheme}" ItemsSource="{Binding ThemeOptions}">
+                                    <MenuItem.ItemContainerStyle>
+                                        <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                                            <Setter Property="Header" Value="{Binding Display}"/>
+                                            <Setter Property="IsChecked" Value="{Binding IsSelected, Mode=OneWay}"/>
+                                            <Setter Property="Command" Value="{Binding SelectCommand}"/>
+                                        </Style>
+                                    </MenuItem.ItemContainerStyle>
+                                </MenuItem>
                             </ContextMenu>
                         </Button.ContextMenu>
                     </Button>

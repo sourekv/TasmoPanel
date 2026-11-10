@@ -9,6 +9,9 @@ public class AppSettings
     /// <summary>Language code chosen by the user, or null to follow the Windows language.</summary>
     public string? Language { get; set; }
 
+    /// <summary>"light" or "dark" chosen by the user, or null to follow the Windows app mode.</summary>
+    public string? Theme { get; set; }
+
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
 
     public static string FilePath { get; } = Path.Combine(

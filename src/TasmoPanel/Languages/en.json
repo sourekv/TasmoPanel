@@ -3,7 +3,9 @@
   "RoomsHeader": "ROOMS",
   "RoomAll": "All devices",
   "RoomNone": "No room",
-  "LanguageAuto": "Same as Windows",
+  "SameAsWindows": "Same as Windows",
+  "ThemeLight": "Light",
+  "ThemeDark": "Dark",
 
   "AllOn": "All on",
   "AllOnTip": "Switch on everything in this room",
@@ -11,6 +13,7 @@
   "AllOffTip": "Switch off everything in this room",
   "MenuSettingsTip": "Settings",
   "MenuLanguage": "Language",
+  "MenuTheme": "Theme",
   "RefreshTip": "Refresh state",
   "RangeLabel": "IP range:",
   "RangeTip": "E.g. 192.168.1.0/24, 192.168.2.10-60 or single addresses separated by commas",

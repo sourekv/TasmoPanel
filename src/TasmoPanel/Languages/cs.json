@@ -3,7 +3,9 @@
   "RoomsHeader": "MÍSTNOSTI",
   "RoomAll": "Všechna zařízení",
   "RoomNone": "Bez místnosti",
-  "LanguageAuto": "Podle Windows",
+  "SameAsWindows": "Podle Windows",
+  "ThemeLight": "Světlý",
+  "ThemeDark": "Tmavý",
 
   "AllOn": "Vše zapnout",
   "AllOnTip": "Zapnout vše v této místnosti",
@@ -11,6 +13,7 @@
   "AllOffTip": "Vypnout vše v této místnosti",
   "MenuSettingsTip": "Nastavení",
   "MenuLanguage": "Jazyk",
+  "MenuTheme": "Motiv",
   "RefreshTip": "Obnovit stav",
   "RangeLabel": "Rozsah IP:",
   "RangeTip": "Např. 192.168.1.0/24, 192.168.2.10-60 nebo jednotlivé adresy oddělené čárkou",

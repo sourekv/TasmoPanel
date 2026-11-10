@@ -113,7 +113,9 @@ public static class L
 
     public static string RoomAll => Text();
     public static string RoomNone => Text();
-    public static string LanguageAuto => Text();
+    public static string SameAsWindows => Text();
+    public static string ThemeLight => Text();
+    public static string ThemeDark => Text();
     public static string Scan => Text();
     public static string ScanStop => Text();
 

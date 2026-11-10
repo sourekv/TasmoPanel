@@ -15,7 +15,7 @@ Documentation:
 - Rooms with bulk "all on / all off"
 - Custom device names, optional web interface password
 - State refreshes every 5 s
-- Follows the Windows light/dark app theme, including the title bar
+- Light, dark or same-as-Windows theme in *Settings → Theme* (default: same as Windows), including the title bar
 - Czech and English user interface, switchable at runtime in *Settings → Language*; default is the Windows language
 
 Supported: Tasmota (HTTP `/cm`), Shelly Gen1 (`/status`, `/relay`, `/light`), Shelly Gen2+ (RPC `/rpc/...`).
@@ -63,7 +63,7 @@ src/TasmoPanel/
   Localization/  L (typed texts), {loc:T Key} XAML extension
   Models/        DeviceConfig (persisted settings), DeviceState (live values)
   Services/      DeviceDriver (Tasmota, Shelly Gen1/Gen2 HTTP APIs), Discovery,
-                 DeviceStore, AppSettings (JSON in %APPDATA%), ThemeManager (system light/dark)
+                 DeviceStore, AppSettings (JSON in %APPDATA%), ThemeManager (light/dark palettes)
   ViewModels/    MainViewModel, DeviceViewModel, small MVVM helpers
   Views/         MainWindow, DeviceDialog
 tests/

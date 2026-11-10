@@ -20,7 +20,7 @@ public partial class App : Application
         L.Current = L.Resolve(Environment.GetEnvironmentVariable("TASMOPANEL_LANG") is { Length: > 0 } forced && L.IsSupported(forced)
             ? forced
             : Settings.Language);
-        ThemeManager.Start();
+        ThemeManager.Start(Settings.Theme);
         base.OnStartup(e);
     }
 }

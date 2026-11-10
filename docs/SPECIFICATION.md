@@ -52,13 +52,13 @@ Default size 1100 × 720, minimum 640 × 420. Window title `TasmoPanel`.
 The settings button opens a drop-down menu below it (left or right click):
 
 ```
-Language  ›  ✓ Same as Windows
-                Čeština
-                English
+Language  ›  ✓ Same as Windows        Theme  ›  ✓ Same as Windows
+                Čeština                             Light
+                English                             Dark
 ```
 
-- *Language* is a submenu with one item per option of section 4.1; the active option has a check mark and semibold text.
-- Choosing an item switches the language immediately and closes the menu.
+- *Language* has one item per option of section 4.1, *Theme* one per option of section 9.1. The active option has a check mark and semibold text.
+- Choosing an item applies it immediately, saves it (section 10.4) and closes the menu.
 - Menus use theme-aware templates (panel colour, rounded border, accent check mark) in both light and dark theme.
 - Icon buttons (⟳, ⚙, ✎, 🗑) have accessible names equal to their tooltip, for screen readers and UI automation.
 
@@ -257,11 +257,25 @@ Status line: *Scanning… {done}/{total}* while running, *Found {found} devices,
 
 ## 9. Theme
 
-- Source: `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize\AppsUseLightTheme` (0 = dark). Missing or unreadable → dark.
-- Live updates via `SystemEvents.UserPreferenceChanged` (General / Color).
+### 9.1 Choosing the theme
+
+*Settings → Theme* (section 3.2):
+
+| Option | Saved value | Effective theme |
+|---|---|---|
+| *Same as Windows* (default) | `null` | Windows app mode, updated live |
+| *Light* | `"light"` | Light |
+| *Dark* | `"dark"` | Dark |
+
+- Order of precedence: test override `TASMOPANEL_THEME=light|dark` (not saved) → saved choice → Windows. An unknown saved value is treated as *Same as Windows*.
+- Switching repaints all open windows immediately, including the title bar.
+
+### 9.2 Implementation
+
+- Windows app mode: `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize\AppsUseLightTheme` (0 = dark). Missing or unreadable → dark.
+- Live updates via `SystemEvents.UserPreferenceChanged` (General / Color); they only change the window when the effective theme changes, so they have no effect with *Light* or *Dark*.
 - Title bar: `DwmSetWindowAttribute(DWMWA_USE_IMMERSIVE_DARK_MODE = 20)` on every window.
 - Colours are brush resources swapped at runtime; XAML must reference them with `DynamicResource`.
-- Test override: environment variable `TASMOPANEL_THEME=light|dark`.
 
 | Brush | Dark | Light |
 |---|---|---|
@@ -320,15 +334,17 @@ Folder `%APPDATA%\TasmoPanel`, independent of where the exe is:
 
 ```json
 {
-  "Language": null
+  "Language": null,
+  "Theme": null
 }
 ```
 
 | Field | Type | Description |
 |---|---|---|
 | Language | string or null | Language code chosen in *Settings → Language*; `null` = follow Windows |
+| Theme | string or null | `"light"` or `"dark"` chosen in *Settings → Theme*; `null` = follow Windows |
 
-Missing or unreadable `settings.json` means defaults. It is written when the language is switched.
+Missing or unreadable `settings.json` means defaults. It is written when the language or theme is switched.
 
 ## 11. Error handling
 

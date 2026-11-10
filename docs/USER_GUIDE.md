@@ -35,7 +35,7 @@ Your settings are stored separately from the exe (see section 10), so you can mo
 | Status line (bottom left) | Number of devices and how many are online, or scan progress. |
 | **All on / All off** | Switches every channel of every online device in the selected room on / off. |
 | ⟳ (Refresh state) | Reads the state of all devices now. The app also refreshes automatically every 5 seconds. |
-| ⚙ (Settings) | Settings menu: *Language* (section 9). |
+| ⚙ (Settings) | Settings menu: *Language* (section 9) and *Theme* (section 8). |
 | **IP range** + **Find devices** | Network discovery (section 3). |
 | **Add manually** | Add a device by IP address (section 4). |
 
@@ -109,7 +109,15 @@ A wrong or missing password shows *Wrong or missing password (HTTP 401)* on the 
 
 ## 8. Light and dark theme
 
-TasmoPanel follows the Windows app theme (*Settings → Personalization → Colors → Choose your app mode*), including the title bar, and switches as soon as you change it.
+Click ⚙ (Settings) and open *Theme*. The selected option has a check mark; choosing another one repaints the window immediately, including the title bar:
+
+| Option | Effect |
+|---|---|
+| **Same as Windows** (default) | Follows the Windows app mode (*Settings → Personalization → Colors → Choose your app mode*) and switches as soon as you change it there. |
+| **Light** | Always light. |
+| **Dark** | Always dark. |
+
+The choice is remembered (section 10). In the Czech interface the menu is *Nastavení → Motiv*.
 
 ## 9. Language
 
@@ -132,7 +140,7 @@ All settings are in the folder `%APPDATA%\TasmoPanel` (typically `C:\Users\<you>
 | File | Content |
 |---|---|
 | `devices.json` | Your devices: name, IP, type, room and password of each device |
-| `settings.json` | App preferences: the chosen language. Missing = defaults |
+| `settings.json` | App preferences: the chosen language and theme. Missing = defaults |
 
 Live state (on/off, power readings) is always read from the devices and never stored.
 
