@@ -2,6 +2,11 @@
 
 Windows app (WPF, .NET 8) for local control of **Tasmota** and **Shelly** devices: no cloud, no MQTT, no account.
 
+Documentation:
+
+- [User Guide](docs/USER_GUIDE.md) – how to find, add and control devices, rooms, passwords, troubleshooting
+- [Specification](docs/SPECIFICATION.md) – detailed behaviour, device protocols, configuration format, limitations
+
 ## Features
 - Network discovery (automatically in the local /24 networks, or a custom range: `192.168.1.0/24`, `192.168.2.10-60`, single IPs)
 - Manual add by IP with automatic device type detection
