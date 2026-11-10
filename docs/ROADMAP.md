@@ -2,6 +2,24 @@
 
 Planned and postponed features. Nothing here is implemented yet.
 
+## Planned
+
+### Linux (Debian) version
+
+**Goal:** run TasmoPanel on Debian as well as on Windows.
+
+**Proposed approach:** port the user interface from WPF (Windows only) to [Avalonia UI](https://avaloniaui.net/), which runs on Windows, Linux and macOS with a very similar XAML dialect, so that one application serves both systems.
+
+- **Reusable as is:** device drivers (Tasmota, Shelly Gen1/Gen2), discovery, models, `DeviceStore` / `AppSettings` (on Linux `Environment.SpecialFolder.ApplicationData` maps to `~/.config`, so files go to `~/.config/TasmoPanel/`), the dictionaries and most of the view models.
+- **To rewrite:** the views (main window, device card, detail window, device and timer dialogs) in Avalonia XAML; the theme handling (Avalonia's Fluent theme with light/dark variants instead of `ThemeManager` and the DWM title bar call); confirmation dialogs (Avalonia has no `MessageBox`); the `{loc:T Key}` markup extension; opening the web interface via `xdg-open`.
+- **Distribution:** self-contained single-file `linux-x64` (and possibly `linux-arm64`) build; optionally a `.deb` package with a desktop menu entry.
+
+**Open questions:**
+
+1. Target hardware: a regular PC (amd64), a Raspberry Pi (arm64), or both?
+2. Desktop with a graphical environment (GNOME, KDE…), or a headless server? For a server a web interface reachable from any browser would fit better than a desktop app.
+3. Should the Avalonia version replace the current WPF version on Windows (one code base, slightly different look), or should both exist side by side?
+
 ## Postponed
 
 ### Lock switching (Tasmota PowerLock)
