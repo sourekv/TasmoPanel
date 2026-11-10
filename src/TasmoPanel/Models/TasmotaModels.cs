@@ -44,7 +44,6 @@ public class TasmotaDetails
     /// <summary>Info rows in display order: dictionary key suffix (Info.&lt;key&gt;) and value.</summary>
     public List<KeyValuePair<string, string>> Info { get; } = new();
     public EnergyDetails? Energy { get; set; }
-    public bool PowerLocked { get; set; }
     public int? PowerOnState { get; set; }
     public double? Latitude { get; set; }
     public double? Longitude { get; set; }

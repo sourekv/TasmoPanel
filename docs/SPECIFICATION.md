@@ -11,7 +11,7 @@ TasmoPanel lets one Windows user control Tasmota and Shelly devices in the home 
 - discover devices in the local network or add them by IP,
 - switch relays on and off, dim lights, set RGB colours,
 - show sensor values and energy metering,
-- for Tasmota: manage timers, reset energy counters, set PowerLock, power-on state and location, restart, and show device information (section 3.6),
+- for Tasmota: manage timers, reset energy counters, set power-on state and location, restart, and show device information (section 3.6),
 - group devices into rooms and switch a whole room at once.
 
 All communication is plain HTTP from the PC to the device. No cloud service, MQTT broker or account is involved.
@@ -69,14 +69,14 @@ Fixed width 300 px. From top to bottom:
 
 | Element | Content | Visibility |
 |---|---|---|
-| Header | Name, 🔒 when PowerLock is on (tooltip *Switching locked on the device (PowerLock)*); `host · type`; Details (ⓘ), Edit (✎) and Remove (🗑) icons | always |
+| Header | Name; `host · type`; Details (ⓘ), Edit (✎) and Remove (🗑) icons | always |
 | Error | Description of the last failure (section 5), or *Offline* | device not reachable after the first refresh |
 | Power buttons | One round button per channel; label `1`, `2`, … below when there are 2+ channels | channels reported by the device |
 | Brightness | Slider 0–100 with value in % | device reports a dimmer value |
 | Colours | 10 swatches: `#FFFFFF #FFD8A8 #FF3B30 #FF9500 #FFCC00 #34C759 #00C7BE #007AFF #AF52DE #FF2D55` | Tasmota reports an RGB colour (`Color` with ≥ 6 hex digits) |
 | Sensors | `label … value unit` rows; label = `[source] translated field [index]` | values reported (section 8) |
 
-Visual states: orange outline when any channel is on; 60 % opacity when offline. Power button: accent (orange) fill when on, neutral fill when off; disabled at 40 % opacity while PowerLock is on (the app then sends no power commands).
+Visual states: orange outline when any channel is on; 60 % opacity when offline. Power button: accent (orange) fill when on, neutral fill when off.
 
 ### 3.4 Device dialog (Add / Edit)
 
@@ -96,7 +96,7 @@ Confirmation box *Remove device “{name}” from the list?* (Yes/No). Only the 
 
 Opened by ⓘ on a card. Non-modal, owned by the main window, 560 × 760 (minimum 420 × 400), title `{name} – details`. At most one window per device: ⓘ on a device whose window is open restores and activates it.
 
-**Header** (fixed): name, `host · type`, 🌐 *Open web interface* (`http://<host>/` in the default browser), ⟳ reload; the device's power buttons (same view model as the card, so both stay in sync) with 🔒 *Switching locked…* when locked; the last load error (danger colour) and the result of the last action (accent colour: a confirmation such as *Location saved.* or the error).
+**Header** (fixed): name, `host · type`, 🌐 *Open web interface* (`http://<host>/` in the default browser), ⟳ reload; the device's power buttons (same view model as the card, so both stay in sync); the last load error (danger colour) and the result of the last action (accent colour: a confirmation such as *Location saved.* or the error).
 
 **Body** (scrolling):
 
@@ -109,7 +109,7 @@ Data are loaded with `GetDetailsAsync` (section 8.1) when the window opens, ever
 |---|---|
 | **ENERGY** | Only when `StatusSNS.ENERGY` exists. Rows *Power* (W), *Apparent power* (VA), *Reactive power* (var), *Power factor*, *Voltage* (V), *Current* (A), *Today*, *Yesterday*, *Total since {TotalStartTime}* (kWh, 3 decimals); rows missing in the device's answer are hidden. The three counters have **Reset** → confirmation *Reset the counter "{counter}" of {name}? This cannot be undone.* → `EnergyToday 0` / `EnergyYesterday 0` / `EnergyTotal 0`. |
 | **TIMERS** | Switch *Timers active* (`Timers 0/1`); *Device time: {StatusTIM.Local}*; *Sunrise {sunrise}, sunset {sunset}*; list of used slots (below); *No timers set.* when none; **Add timer** (disabled when all 16 slots are used). |
-| **DEVICE SETTINGS** | Switch *Lock switching (PowerLock)* (`PowerLock 0/1`) with a hint; *After power-up* segmented choice *Off / On / Toggled / Last state / Always on* (`PowerOnState 0–4`); *Location for sunrise and sunset*: *Lat.* and *Long.* text boxes + **Save** (`Latitude`, `Longitude`); **Open web interface**; **Restart device** → confirmation → `Restart 1`. |
+| **DEVICE SETTINGS** | *After power-up* segmented choice *Off / On / Toggled / Last state / Always on* (`PowerOnState 0–4`); *Location for sunrise and sunset*: *Lat.* and *Long.* text boxes + **Save** (`Latitude`, `Longitude`); **Open web interface**; **Restart device** → confirmation → `Restart 1`. |
 | **INFORMATION** | Read-only, selectable rows (table below). |
 
 Timer list: a slot is *used* when it differs from the factory default (`Enable` 1, or any of `Mode`, `Time`, `Days`, `Action`, `Repeat` changed). Each row shows `#{n}  {when}` and a summary joined by ` · `: days (*Every day*, *No days* or the short day names Mon…Sun), action, *Output {n}* (devices with 2+ channels), *once* (no repeat), `± {window} min` (window > 0), *disabled*. `{when}` is the time, or *Sunrise* / *Sunset* with a signed offset. Disabled timers are drawn at 55 % opacity. ✎ opens the timer dialog; 🗑 → *Delete timer #{n}?* → `Timer<n> 0`. **Add timer** opens the dialog for the first unused slot pre-filled with: enabled, 07:00, every day, repeat, action *On*.
@@ -291,17 +291,15 @@ Status line: *Scanning… {done}/{total}* while running, *Found {found} devices,
   - Brightness: `StatusSTS.Dimmer`. Colour: `StatusSTS.Color`.
   - Sensors: every numeric field of every object in `StatusSNS` whose name is in the table below. Source = the object name (e.g. `DS18B20`), none for `ENERGY`.
 - Commands: `Power<n> ON|OFF` (n = channel + 1), `Dimmer <0–100>`, `Color <RRGGBB>`.
-- PowerLock: `Status.PowerLock` (bit mask; anything but `0` counts as locked).
 - An answer `{"Command":"Unknown"}` is reported as an error (the build does not support the command).
 
-Detail window (`TasmotaDriver.GetDetailsAsync`): `Status 0` (information, energy, `PowerLock`, `PowerOnState`, `StatusTIM.Local`, `Sunrise`, `Sunset`), `Timers` (`Timers` ON/OFF and `Timer1…Timer16`), `Latitude`, `Longitude` (skipped on builds without them). Commands:
+Detail window (`TasmotaDriver.GetDetailsAsync`): `Status 0` (information, energy, `PowerOnState`, `StatusTIM.Local`, `Sunrise`, `Sunset`), `Timers` (`Timers` ON/OFF and `Timer1…Timer16`), `Latitude`, `Longitude` (skipped on builds without them). Commands:
 
 | Action | Command |
 |---|---|
 | Save timer | `Timer<n> {"Enable":1,"Mode":0,"Time":"07:00","Window":0,"Days":"0111110","Repeat":1,"Output":1,"Action":1}` (`Days` Sunday…Saturday) |
 | Delete timer | `Timer<n> 0` |
 | Timers on/off | `Timers 1` / `Timers 0` |
-| PowerLock | `PowerLock 1` / `PowerLock 0` (all relays) |
 | After power-up | `PowerOnState <0–4>` |
 | Location | `Latitude <deg>`, `Longitude <deg>` (invariant culture, up to 6 decimals) |
 | Reset energy | `EnergyToday 0`, `EnergyYesterday 0`, `EnergyTotal 0` |
@@ -442,7 +440,7 @@ Missing or unreadable `settings.json` means defaults. It is written when the lan
 - Shelly Gen2+ devices with authentication enabled are not supported.
 - Colour control only for Tasmota RGB lights, and only from a fixed palette; no colour temperature.
 - Channels cannot be named individually.
-- Timers and device settings only for Tasmota. Timers with the *Rule* action can be edited but not created; PowerLock is set for all relays together.
+- Timers and device settings only for Tasmota. Timers with the *Rule* action can be edited but not created. Locking switching (Tasmota `PowerLock`) is postponed, see [ROADMAP.md](ROADMAP.md).
 - The device time zone (`Timezone`, `TimeStd`, `TimeDst`) cannot be changed in the app.
 - Discovery checks port 80 only and treats every range item as at most a /16. The default range is not updated when the PC joins another network while the app is running.
 - A periodic refresh that started before a command can briefly show the old state until the next refresh.

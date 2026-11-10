@@ -76,7 +76,6 @@
 
   "DetailsTip": "Details, timers and settings",
   "DetailsTitle": "details",
-  "LockedTip": "Switching locked on the device (PowerLock)",
   "OpenWebUi": "Open web interface",
   "TasmotaOnly": "Timers and device settings are available for Tasmota devices. Use the device's web interface for this Shelly.",
   "Loading": "Loading…",
@@ -136,8 +135,6 @@
   "Day.Fri": "Fri",
   "Day.Sat": "Sat",
   "Day.Sun": "Sun",
-  "PowerLock": "Lock switching (PowerLock)",
-  "PowerLockHint": "The device ignores all on/off commands, including its button and timers, until unlocked.",
   "PowerOnState": "After power-up",
   "Pos.0": "Off",
   "Pos.1": "On",

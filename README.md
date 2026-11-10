@@ -6,13 +6,14 @@ Documentation:
 
 - [User Guide](docs/USER_GUIDE.md) – how to find, add and control devices, rooms, passwords, language, troubleshooting
 - [Specification](docs/SPECIFICATION.md) – detailed behaviour, languages and dictionaries, device protocols, configuration format, limitations
+- [Roadmap](docs/ROADMAP.md) – planned and postponed features
 
 ## Features
 - Network discovery (automatically in the local /24 networks, or a custom range: `192.168.1.0/24`, `192.168.2.10-60`, single IPs)
 - Manual add by IP with automatic device type detection
 - On/off (including multi-channel relays), dimming, RGB light colours
 - Sensors (temperature, humidity, pressure…) and energy metering (W, V, A, kWh)
-- Device detail window (Tasmota): energy details with counter resets, timers (add, edit, delete, sunrise/sunset), device time, PowerLock, power-on state, location, restart, firmware / network / Wi-Fi information
+- Device detail window (Tasmota): energy details with counter resets, timers (add, edit, delete, sunrise/sunset), device time, power-on state, location, restart, firmware / network / Wi-Fi information
 - Rooms with bulk "all on / all off"
 - Custom device names, optional web interface password
 - State refreshes every 5 s

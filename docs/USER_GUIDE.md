@@ -85,7 +85,7 @@ Click **Save** or **Cancel**. To delete a device, click 🗑 (Remove) on its car
 
 Each card shows:
 
-- **Name** and `IP · type`. A 🔒 after the name means switching is locked on the device (*PowerLock*, section 6); the power buttons are then greyed out.
+- **Name** and `IP · type`.
 - **ⓘ Details** opens the detail window (section 6).
 - **Power button** for each relay channel. Orange = on, grey = off. Devices with several relays show one button per channel, numbered below. Click to toggle.
 - **Brightness slider** for dimmable lights. The value is sent once you stop moving the slider.
@@ -131,7 +131,6 @@ Sunrise and sunset depend on the device's location, which is Paris until you cha
 
 **Device settings**:
 
-- **Lock switching (PowerLock)**: the device ignores every on/off command, including its own button and timers, until unlocked. While locked, the power buttons in TasmoPanel are greyed out and the card shows 🔒.
 - **After power-up**: relay state after a power cut – *Off*, *On*, *Toggled* (opposite of the last state), *Last state*, *Always on* (Tasmota `PowerOnState` 0–4).
 - **Location for sunrise and sunset**: latitude and longitude in decimal degrees (comma or point), then **Save**.
 - **Open web interface** and **Restart device** (after confirmation; the device is unreachable for a few seconds).
@@ -202,7 +201,6 @@ To move TasmoPanel to another PC, copy the exe and this folder. If `devices.json
 | Card says *Device not responding* | The device is off, out of Wi-Fi range or has a new IP. Check the IP in your router and edit the device. |
 | Card says *Wrong or missing password (HTTP 401)* | Enter the correct password (section 8). |
 | Switching works but the button jumps back for a few seconds | A refresh that started before the click finished afterwards. The next refresh (≤ 5 s) shows the right state. |
-| Power buttons are greyed out and the card shows 🔒 | Switching is locked on the device. Open ⓘ → *Device settings* and turn off *Lock switching (PowerLock)*. |
 | A timer runs at the wrong time | Compare *Device time* in the detail window with your clock. If it is off, set the time zone on the device (Tasmota `Timezone`, `TimeStd`, `TimeDst`). For sunrise/sunset timers, set the device's location. |
-| A timer did not run at all | Check that the timer and *Timers active* are both on, that the day is selected and that switching is not locked. A timer without *Repeat* disables itself after running once. |
+| A timer did not run at all | Check that the timer and *Timers active* are both on, that the day is selected and that switching is not locked on the device (Tasmota `PowerLock`, e.g. set by another app). A timer without *Repeat* disables itself after running once. |
 | Devices disappeared | Check that `%APPDATA%\TasmoPanel\devices.json` exists and that you are logged in as the same Windows user. |

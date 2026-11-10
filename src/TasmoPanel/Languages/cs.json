@@ -76,7 +76,6 @@
 
   "DetailsTip": "Detail, časovače a nastavení",
   "DetailsTitle": "detail",
-  "LockedTip": "Spínání je na zařízení zamčené (PowerLock)",
   "OpenWebUi": "Otevřít webové rozhraní",
   "TasmotaOnly": "Časovače a nastavení zařízení jsou k dispozici pro zařízení Tasmota. U tohoto Shelly použijte jeho webové rozhraní.",
   "Loading": "Načítám…",
@@ -136,8 +135,6 @@
   "Day.Fri": "Pá",
   "Day.Sat": "So",
   "Day.Sun": "Ne",
-  "PowerLock": "Zamknout spínání (PowerLock)",
-  "PowerLockHint": "Zařízení ignoruje všechny příkazy zapnout/vypnout včetně tlačítka a časovačů, dokud se neodemkne.",
   "PowerOnState": "Po zapnutí napájení",
   "Pos.0": "Vypnuto",
   "Pos.1": "Zapnuto",

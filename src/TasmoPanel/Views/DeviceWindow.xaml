@@ -48,16 +48,10 @@
                     <ItemsControl ItemsSource="{Binding Device.Channels}" ItemsPanel="{StaticResource WrapItems}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Button Style="{StaticResource PowerButton}" Command="{Binding ToggleCommand}" IsEnabled="{Binding CanSwitch}" Margin="0,0,10,0"/>
+                                <Button Style="{StaticResource PowerButton}" Command="{Binding ToggleCommand}" Margin="0,0,10,0"/>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0"
-                                Visibility="{Binding Device.PowerLocked, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Text="&#xE72E;" FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource AccentBrush}"
-                                   VerticalAlignment="Center" Margin="0,0,6,0"/>
-                        <TextBlock Text="{loc:T LockedTip}" Style="{StaticResource Hint}" VerticalAlignment="Center"/>
-                    </StackPanel>
                 </StackPanel>
 
                 <TextBlock Text="{Binding Error}" Foreground="{DynamicResource DangerBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,10,0,0"
@@ -164,11 +158,7 @@
                         <StackPanel>
                             <TextBlock Text="{loc:T SectionSettings}" Style="{StaticResource SectionTitle}"/>
 
-                            <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding PowerLocked}" Content="{loc:T PowerLock}"
-                                      AutomationProperties.Name="{loc:T PowerLock}"/>
-                            <TextBlock Text="{loc:T PowerLockHint}" Style="{StaticResource Hint}" Margin="0,4,52,0"/>
-
-                            <TextBlock Text="{loc:T PowerOnState}" FontSize="13" Margin="0,16,0,6"/>
+                            <TextBlock Text="{loc:T PowerOnState}" FontSize="13" Margin="0,0,0,6"/>
                             <ItemsControl ItemsSource="{Binding PowerOnStateOptions}" ItemsPanel="{StaticResource WrapItems}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate><Button Style="{StaticResource SegmentButton}"/></DataTemplate>

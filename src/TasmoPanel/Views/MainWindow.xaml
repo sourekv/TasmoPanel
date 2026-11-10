@@ -43,12 +43,7 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel>
-                            <DockPanel>
-                                <TextBlock DockPanel.Dock="Right" Text="&#xE72E;" FontFamily="{StaticResource IconFont}" FontSize="13"
-                                           Foreground="{DynamicResource AccentBrush}" Margin="6,0,0,0" VerticalAlignment="Center"
-                                           ToolTip="{loc:T LockedTip}" Visibility="{Binding PowerLocked, Converter={StaticResource BoolToVis}}"/>
-                                <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                            </DockPanel>
+                            <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                             <TextBlock Text="{Binding Subtitle}" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
@@ -76,7 +71,7 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Button Style="{StaticResource PowerButton}" Command="{Binding ToggleCommand}" IsEnabled="{Binding CanSwitch}" Margin="0,0,10,6"/>
+                                <Button Style="{StaticResource PowerButton}" Command="{Binding ToggleCommand}" Margin="0,0,10,6"/>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>

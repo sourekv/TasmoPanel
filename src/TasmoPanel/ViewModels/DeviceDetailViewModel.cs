@@ -113,7 +113,6 @@ public class DeviceDetailViewModel : ObservableObject, IDisposable
     private bool _applying;
     private Exception? _error;
     private string? _message;
-    private bool _powerLocked;
     private bool _timersEnabled;
     private string _latitude = "";
     private string _longitude = "";
@@ -162,16 +161,6 @@ public class DeviceDetailViewModel : ObservableObject, IDisposable
 
     public string DeviceTime => _details?.DeviceTime ?? "";
     public string SunTimes => _details is { Sunrise.Length: > 0 } d ? L.SunTimes(d.Sunrise!, d.Sunset ?? "") : "";
-
-    public bool PowerLocked
-    {
-        get => _powerLocked;
-        set
-        {
-            if (!Set(ref _powerLocked, value) || _applying) return;
-            _ = RunAsync(t => t.SetPowerLockAsync(value));
-        }
-    }
 
     public bool TimersEnabled
     {
@@ -243,7 +232,6 @@ public class DeviceDetailViewModel : ObservableObject, IDisposable
             Replace(Timers, d.Timers.Where(t => t.IsUsed).Select(t => new TimerRow(t, outputs,
                 new RelayCommand(_ => EditTimer(t)), new RelayCommand(_ => DeleteTimerAsync(t)))));
 
-            PowerLocked = d.PowerLocked;
             TimersEnabled = d.TimersEnabled;
             foreach (var o in PowerOnStateOptions) o.IsSelected = o.Value == d.PowerOnState;
             if (!_locationLoaded && d.Latitude.HasValue && d.Longitude.HasValue)

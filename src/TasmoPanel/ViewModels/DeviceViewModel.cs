@@ -8,12 +8,10 @@ namespace TasmoPanel.ViewModels;
 
 public class ChannelViewModel : ObservableObject
 {
-    private readonly DeviceViewModel _owner;
     private bool _isOn;
 
     public ChannelViewModel(DeviceViewModel owner, int index, int count)
     {
-        _owner = owner;
         Index = index;
         Label = count > 1 ? $"{index + 1}" : "";
         ToggleCommand = new RelayCommand(_ => owner.SetPowerAsync(Index, !IsOn));
@@ -22,10 +20,7 @@ public class ChannelViewModel : ObservableObject
     public int Index { get; }
     public string Label { get; }
     public bool IsOn { get => _isOn; set => Set(ref _isOn, value); }
-    /// <summary>False while the device has PowerLock on.</summary>
-    public bool CanSwitch => !_owner.PowerLocked;
     public ICommand ToggleCommand { get; }
-    internal void LockChanged() => OnPropertyChanged(nameof(CanSwitch));
 }
 
 public class DeviceViewModel : ObservableObject
@@ -42,7 +37,6 @@ public class DeviceViewModel : ObservableObject
     private bool _hasColor;
     private bool _busy;
     private bool _applyingState;
-    private bool _powerLocked;
     private IReadOnlyList<SensorValue> _sensorValues = Array.Empty<SensorValue>();
 
     public DeviceViewModel(DeviceConfig config)
@@ -81,16 +75,6 @@ public class DeviceViewModel : ObservableObject
     public bool AnyOn => Channels.Any(c => c.IsOn);
     public bool HasDimmer { get => _hasDimmer; private set => Set(ref _hasDimmer, value); }
     public bool HasColor { get => _hasColor; private set => Set(ref _hasColor, value); }
-    /// <summary>Tasmota PowerLock: the relays cannot be switched until it is turned off in the detail window.</summary>
-    public bool PowerLocked
-    {
-        get => _powerLocked;
-        private set
-        {
-            if (!Set(ref _powerLocked, value)) return;
-            foreach (var c in Channels) c.LockChanged();
-        }
-    }
     /// <summary>Only Tasmota devices have timers and device settings in the detail window.</summary>
     public bool IsTasmota => Config.Kind == DeviceKind.Tasmota;
     /// <summary>Sensor rows with translated labels.</summary>
@@ -148,7 +132,6 @@ public class DeviceViewModel : ObservableObject
 
     public Task SetPowerAsync(int channel, bool on)
     {
-        if (PowerLocked) return Task.CompletedTask;
         if (channel < Channels.Count) Channels[channel].IsOn = on; // optimistic
         OnPropertyChanged(nameof(AnyOn));
         return RunAsync(() => _driver.SetPowerAsync(channel, on));
@@ -196,7 +179,6 @@ public class DeviceViewModel : ObservableObject
             for (int i = 0; i < state.Power.Count; i++) Channels[i].IsOn = state.Power[i];
             OnPropertyChanged(nameof(AnyOn));
 
-            PowerLocked = state.PowerLocked;
             HasDimmer = state.Dimmer.HasValue;
             if (state.Dimmer.HasValue) Dimmer = state.Dimmer.Value;
             HasColor = !string.IsNullOrEmpty(state.Color) && state.Color.Length >= 6;

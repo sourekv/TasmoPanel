@@ -30,7 +30,7 @@ switch (cmd)
         var drv = new TasmotaDriver(Cfg(args[1], "Tasmota"));
         var d = await drv.GetDetailsAsync();
         foreach (var (k, v) in d.Info) Console.WriteLine($"  {k,-14} {v}");
-        Console.WriteLine($"  PowerLocked    {d.PowerLocked}\n  PowerOnState   {d.PowerOnState}\n  DeviceTime     {d.DeviceTime}");
+        Console.WriteLine($"  PowerOnState   {d.PowerOnState}\n  DeviceTime     {d.DeviceTime}");
         Console.WriteLine($"  Sun            {d.Sunrise} / {d.Sunset} at {d.Latitude}, {d.Longitude}");
         if (d.Energy is { } e)
             Console.WriteLine($"  Energy         {e.Power} W, {e.Voltage} V, {e.Current} A, PF {e.Factor}, today {e.Today}, yesterday {e.Yesterday}, total {e.Total} since {e.TotalStartTime}");

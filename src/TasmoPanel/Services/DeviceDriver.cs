@@ -79,8 +79,6 @@ public class TasmotaDriver : DeviceDriver
     {
         var root = await Cmd("Status 0", ct).ConfigureAwait(false);
         var state = new DeviceState();
-        if (root.TryGetProperty("Status", out var st) && st.TryGetProperty("PowerLock", out var pl))
-            state.PowerLocked = pl.ToString() is { Length: > 0 } lockMask && lockMask != "0";
 
         if (root.TryGetProperty("StatusSTS", out var sts))
         {
@@ -178,7 +176,6 @@ public class TasmotaDriver : DeviceDriver
         Add("Timezone", Str(tim, "Timezone"));
         Add("FreeMemory", Str(sts, "Heap") is { Length: > 0 } heap ? heap + " kB" : "");
 
-        d.PowerLocked = Str(st, "PowerLock") is { Length: > 0 } mask && mask != "0";
         if (st.ValueKind == JsonValueKind.Object && st.TryGetProperty("PowerOnState", out var pos) && pos.ValueKind == JsonValueKind.Number)
             d.PowerOnState = pos.GetInt32();
         d.DeviceTime = Str(tim, "Local").Replace('T', ' ');
@@ -243,8 +240,6 @@ public class TasmotaDriver : DeviceDriver
     public Task ClearTimerAsync(int index, CancellationToken ct = default) => Cmd($"Timer{index} 0", ct);
 
     public Task SetTimersEnabledAsync(bool on, CancellationToken ct = default) => Cmd($"Timers {(on ? 1 : 0)}", ct);
-
-    public Task SetPowerLockAsync(bool locked, CancellationToken ct = default) => Cmd($"PowerLock {(locked ? 1 : 0)}", ct);
 
     public Task SetPowerOnStateAsync(int value, CancellationToken ct = default) => Cmd($"PowerOnState {value}", ct);
 
