@@ -162,6 +162,16 @@ public static class L
     public static string DetectFound(string kind, string name) => Format(nameof(DetectFound), ("kind", kind), ("name", name));
     public static string ErrHostRequired => Text();
 
+    // ------------------------------------------------------------ detail window
+
+    public static string SunTimes(string sunrise, string sunset) => Format(nameof(SunTimes), ("sunrise", sunrise), ("sunset", sunset));
+    public static string EnergyTotalSince(string since) => Format(nameof(EnergyTotalSince), ("since", since));
+    public static string TimerOutput(int number) => Format(nameof(TimerOutput), ("number", number));
+    public static string TimerHeading(int number) => Format(nameof(TimerHeading), ("number", number));
+    public static string ConfirmDeleteTimer(int number) => Format(nameof(ConfirmDeleteTimer), ("number", number));
+    public static string ConfirmResetEnergy(string counter, string name) => Format(nameof(ConfirmResetEnergy), ("counter", counter), ("name", name));
+    public static string ConfirmRestart(string name) => Format(nameof(ConfirmRestart), ("name", name));
+
     // ------------------------------------------------------------ sensors
 
     /// <summary>Key Sensor.&lt;field&gt;; unknown fields are shown as reported by the device.</summary>

@@ -25,6 +25,18 @@ switch (cmd)
         Print(await drv.GetStateAsync());
         break;
     }
+    case "details":
+    {
+        var drv = new TasmotaDriver(Cfg(args[1], "Tasmota"));
+        var d = await drv.GetDetailsAsync();
+        foreach (var (k, v) in d.Info) Console.WriteLine($"  {k,-14} {v}");
+        Console.WriteLine($"  PowerLocked    {d.PowerLocked}\n  PowerOnState   {d.PowerOnState}\n  DeviceTime     {d.DeviceTime}");
+        Console.WriteLine($"  Sun            {d.Sunrise} / {d.Sunset} at {d.Latitude}, {d.Longitude}");
+        if (d.Energy is { } e)
+            Console.WriteLine($"  Energy         {e.Power} W, {e.Voltage} V, {e.Current} A, PF {e.Factor}, today {e.Today}, yesterday {e.Yesterday}, total {e.Total} since {e.TotalStartTime}");
+        Console.WriteLine($"  Timers {(d.TimersEnabled ? "ON" : "OFF")}, used: {string.Join(", ", d.Timers.Where(t => t.IsUsed).Select(t => t.Index))}");
+        break;
+    }
     case "power":
     {
         var drv = DeviceDriver.Create(Cfg(args[1], args.ElementAtOrDefault(4)));

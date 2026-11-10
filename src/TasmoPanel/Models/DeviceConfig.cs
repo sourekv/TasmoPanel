@@ -26,6 +26,8 @@ public class DeviceState
     public int? Dimmer { get; set; }
     public string? Color { get; set; }
     public List<SensorValue> Sensors { get; } = new();
+    /// <summary>Tasmota PowerLock: the device refuses relay changes.</summary>
+    public bool PowerLocked { get; set; }
 }
 
 /// <summary>

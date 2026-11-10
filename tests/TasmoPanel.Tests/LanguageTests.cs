@@ -102,6 +102,24 @@ public class LanguageTests
     }
 
     [Fact]
+    public void DetailWindowComposedKeys_Exist()
+    {
+        // Keys built at run time ("Info." + key etc.), which the source scan above cannot see.
+        var keys = new[]
+            {
+                "DeviceName", "FriendlyName", "Firmware", "BuildDate", "Hardware", "Uptime", "RestartReason", "BootCount",
+                "Hostname", "IpAddress", "Gateway", "Mac", "WifiSsid", "WifiSignal", "WifiChannel", "Mqtt", "Topic",
+                "Timezone", "FreeMemory",
+            }.Select(k => "Info." + k)
+            .Concat(new[] { "Power", "ApparentPower", "ReactivePower", "Factor", "Voltage", "Current", "Today", "Yesterday", "Total" }
+                .Select(k => "Energy." + k))
+            .Concat(Enumerable.Range(0, 5).Select(i => $"Pos.{i}"))
+            .Concat(Enum.GetValues<DayOfWeek>().Select(d => "Day." + d.ToString()[..3]));
+        var dictionary = L.LoadDictionary(L.FallbackCode);
+        Assert.DoesNotContain(keys, k => !dictionary.ContainsKey(k));
+    }
+
+    [Fact]
     public void Resolve_PrefersSavedThenSystemThenFallback()
     {
         Assert.Equal("cs", L.Resolve("cs"));

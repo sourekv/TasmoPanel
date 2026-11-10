@@ -1,6 +1,6 @@
 # TasmoPanel – Application Specification
 
-Version 0.3.0 · Windows 10/11 desktop application for local control of Tasmota and Shelly devices.
+Version 0.4.0 · Windows 10/11 desktop application for local control of Tasmota and Shelly devices.
 
 For how to use the app, see [USER_GUIDE.md](USER_GUIDE.md). UI texts below are quoted from the English dictionary (`en.json`); section 4 describes the languages.
 
@@ -11,11 +11,12 @@ TasmoPanel lets one Windows user control Tasmota and Shelly devices in the home 
 - discover devices in the local network or add them by IP,
 - switch relays on and off, dim lights, set RGB colours,
 - show sensor values and energy metering,
+- for Tasmota: manage timers, reset energy counters, set PowerLock, power-on state and location, restart, and show device information (section 3.6),
 - group devices into rooms and switch a whole room at once.
 
 All communication is plain HTTP from the PC to the device. No cloud service, MQTT broker or account is involved.
 
-Out of scope: device configuration (Wi-Fi, firmware, rules, timers), automations and schedules, access from outside the LAN, history and charts, multiple Windows users sharing one configuration.
+Out of scope: other device configuration (Wi-Fi, firmware, MQTT, time zone, rules), timers and settings of Shelly devices, automations beyond Tasmota timers, access from outside the LAN, history and charts, multiple Windows users sharing one configuration.
 
 ## 2. Platform and distribution
 
@@ -68,14 +69,14 @@ Fixed width 300 px. From top to bottom:
 
 | Element | Content | Visibility |
 |---|---|---|
-| Header | Name; `host · type`; Edit (✎) and Remove (🗑) icons | always |
+| Header | Name, 🔒 when PowerLock is on (tooltip *Switching locked on the device (PowerLock)*); `host · type`; Details (ⓘ), Edit (✎) and Remove (🗑) icons | always |
 | Error | Description of the last failure (section 5), or *Offline* | device not reachable after the first refresh |
 | Power buttons | One round button per channel; label `1`, `2`, … below when there are 2+ channels | channels reported by the device |
 | Brightness | Slider 0–100 with value in % | device reports a dimmer value |
 | Colours | 10 swatches: `#FFFFFF #FFD8A8 #FF3B30 #FF9500 #FFCC00 #34C759 #00C7BE #007AFF #AF52DE #FF2D55` | Tasmota reports an RGB colour (`Color` with ≥ 6 hex digits) |
 | Sensors | `label … value unit` rows; label = `[source] translated field [index]` | values reported (section 8) |
 
-Visual states: orange outline when any channel is on; 60 % opacity when offline. Power button: accent (orange) fill when on, neutral fill when off.
+Visual states: orange outline when any channel is on; 60 % opacity when offline. Power button: accent (orange) fill when on, neutral fill when off; disabled at 40 % opacity while PowerLock is on (the app then sends no power commands).
 
 ### 3.4 Device dialog (Add / Edit)
 
@@ -90,6 +91,66 @@ Modal, centred on the main window. Fields: **Name**, **IP address or hostname** 
 ### 3.5 Remove
 
 Confirmation box *Remove device “{name}” from the list?* (Yes/No). Only the list entry is removed.
+
+### 3.6 Detail window
+
+Opened by ⓘ on a card. Non-modal, owned by the main window, 560 × 760 (minimum 420 × 400), title `{name} – details`. At most one window per device: ⓘ on a device whose window is open restores and activates it.
+
+**Header** (fixed): name, `host · type`, 🌐 *Open web interface* (`http://<host>/` in the default browser), ⟳ reload; the device's power buttons (same view model as the card, so both stay in sync) with 🔒 *Switching locked…* when locked; the last load error (danger colour) and the result of the last action (accent colour: a confirmation such as *Location saved.* or the error).
+
+**Body** (scrolling):
+
+- **Shelly**: only the note *Timers and device settings are available for Tasmota devices…* and *Open web interface*.
+- **Tasmota**: *Loading…* until the first load, then the sections below.
+
+Data are loaded with `GetDetailsAsync` (section 8.1) when the window opens, every **10 s**, on ⟳ and after every action. A periodic load is skipped while a previous one or an action is running; an action waits for a running load and then reloads. After an action the card in the main window is refreshed too.
+
+| Section | Content |
+|---|---|
+| **ENERGY** | Only when `StatusSNS.ENERGY` exists. Rows *Power* (W), *Apparent power* (VA), *Reactive power* (var), *Power factor*, *Voltage* (V), *Current* (A), *Today*, *Yesterday*, *Total since {TotalStartTime}* (kWh, 3 decimals); rows missing in the device's answer are hidden. The three counters have **Reset** → confirmation *Reset the counter "{counter}" of {name}? This cannot be undone.* → `EnergyToday 0` / `EnergyYesterday 0` / `EnergyTotal 0`. |
+| **TIMERS** | Switch *Timers active* (`Timers 0/1`); *Device time: {StatusTIM.Local}*; *Sunrise {sunrise}, sunset {sunset}*; list of used slots (below); *No timers set.* when none; **Add timer** (disabled when all 16 slots are used). |
+| **DEVICE SETTINGS** | Switch *Lock switching (PowerLock)* (`PowerLock 0/1`) with a hint; *After power-up* segmented choice *Off / On / Toggled / Last state / Always on* (`PowerOnState 0–4`); *Location for sunrise and sunset*: *Lat.* and *Long.* text boxes + **Save** (`Latitude`, `Longitude`); **Open web interface**; **Restart device** → confirmation → `Restart 1`. |
+| **INFORMATION** | Read-only, selectable rows (table below). |
+
+Timer list: a slot is *used* when it differs from the factory default (`Enable` 1, or any of `Mode`, `Time`, `Days`, `Action`, `Repeat` changed). Each row shows `#{n}  {when}` and a summary joined by ` · `: days (*Every day*, *No days* or the short day names Mon…Sun), action, *Output {n}* (devices with 2+ channels), *once* (no repeat), `± {window} min` (window > 0), *disabled*. `{when}` is the time, or *Sunrise* / *Sunset* with a signed offset. Disabled timers are drawn at 55 % opacity. ✎ opens the timer dialog; 🗑 → *Delete timer #{n}?* → `Timer<n> 0`. **Add timer** opens the dialog for the first unused slot pre-filled with: enabled, 07:00, every day, repeat, action *On*.
+
+Location: the text boxes are filled from the device once, when the window first loads, so a periodic reload does not overwrite typing. Both comma and point are accepted as decimal separator; latitude must be within ±90 and longitude within ±180, otherwise *Enter latitude (−90 to 90) and longitude (−180 to 180) as decimal numbers.* Values are sent with up to 6 decimals.
+
+Information rows (shown only when the device reports a value):
+
+| Label | Source |
+|---|---|
+| Device name, Friendly name | `Status.DeviceName`, `Status.FriendlyName` (list joined by `, `) |
+| Firmware, Build date, Hardware | `StatusFWR.Version`, `.BuildDateTime`, `.Hardware` |
+| Uptime | `StatusSTS.Uptime` as `{days} d hh:mm:ss` |
+| Restart reason, Boot count | `StatusPRM.RestartReason`, `.BootCount` |
+| Hostname, IP address, Gateway, MAC address | `StatusNET.Hostname`, `.IPAddress`, `.Gateway`, `.Mac` |
+| Wi-Fi network, Wi-Fi signal, Wi-Fi channel | `StatusSTS.Wifi.SSId`, `{Signal} dBm ({RSSI} %)`, `.Channel` |
+| MQTT server, MQTT topic | `StatusMQT.MqttHost:MqttPort` (`-` when none), `Status.Topic` |
+| Time zone | `StatusTIM.Timezone`; `99` is shown as *99 (standard / summer time rules)* |
+| Free memory | `StatusSTS.Heap` kB |
+
+### 3.7 Timer dialog
+
+Modal over the detail window, title and heading *Timer #{n}*. Fields:
+
+| Field | Control | Values |
+|---|---|---|
+| Enabled | switch | `Enable` |
+| Action | segmented | *Off* 0, *On* 1, *Toggle* 2; *Rule* 3 only if the timer already has action 3 |
+| Output | segmented *Output 1…n* | `Output`; only for devices with 2+ channels |
+| Trigger | segmented | *Time* 0, *Sunrise* 1, *Sunset* 2 (`Mode`) |
+| Time (HH:MM) / Offset (±HH:MM) | text box | `Time`; label depends on the trigger; changing between *Time* and a sun trigger resets the value to `07:00` / `00:00` |
+| Random window (0–15 min) | text box | `Window` |
+| Days | 7 toggle buttons Mon…Sun | `Days` (stored Sunday first) |
+| Repeat | switch with hint | `Repeat` |
+
+**Save** validates and closes; on error the dialog stays open with the message in danger colour:
+
+- time `H:MM` or `HH:MM`, minutes 00–59; for *Time* hours 0–23 and no sign; for sunrise/sunset an optional `-` and hours 0–11 → otherwise *Enter the time as HH:MM (00:00–23:59); an offset from sunrise or sunset may be at most ±11:59.*
+- window an integer 0–15 → otherwise *The random window must be a whole number from 0 to 15.*
+
+The time is normalised to `HH:MM`. The detail window then sends `Timer<n> {json}` (section 8.1). **Cancel** / Esc sends nothing.
 
 ## 4. Languages
 
@@ -144,7 +205,10 @@ Dictionary rules:
 - a typed member of `L` has no key,
 - a key used in XAML (`{loc:T Key}`) or code (`L.Get("Key")`) is missing,
 - a sensor field from section 8 has no `Sensor.<field>` key,
+- a key composed at run time in the detail window (`Info.*`, `Energy.*`, `Pos.0–4`, `Day.Mon…Sun`) is missing,
 - language resolution does not prefer saved → system → fallback.
+
+`tests/TasmoPanel.Tests/TimerTests.cs` checks the timer JSON sent to Tasmota, the Sunday-first day string, the *used slot* rule and the timer dialog validation (section 3.7).
 
 ### 4.5 Adding a language
 
@@ -227,6 +291,21 @@ Status line: *Scanning… {done}/{total}* while running, *Found {found} devices,
   - Brightness: `StatusSTS.Dimmer`. Colour: `StatusSTS.Color`.
   - Sensors: every numeric field of every object in `StatusSNS` whose name is in the table below. Source = the object name (e.g. `DS18B20`), none for `ENERGY`.
 - Commands: `Power<n> ON|OFF` (n = channel + 1), `Dimmer <0–100>`, `Color <RRGGBB>`.
+- PowerLock: `Status.PowerLock` (bit mask; anything but `0` counts as locked).
+- An answer `{"Command":"Unknown"}` is reported as an error (the build does not support the command).
+
+Detail window (`TasmotaDriver.GetDetailsAsync`): `Status 0` (information, energy, `PowerLock`, `PowerOnState`, `StatusTIM.Local`, `Sunrise`, `Sunset`), `Timers` (`Timers` ON/OFF and `Timer1…Timer16`), `Latitude`, `Longitude` (skipped on builds without them). Commands:
+
+| Action | Command |
+|---|---|
+| Save timer | `Timer<n> {"Enable":1,"Mode":0,"Time":"07:00","Window":0,"Days":"0111110","Repeat":1,"Output":1,"Action":1}` (`Days` Sunday…Saturday) |
+| Delete timer | `Timer<n> 0` |
+| Timers on/off | `Timers 1` / `Timers 0` |
+| PowerLock | `PowerLock 1` / `PowerLock 0` (all relays) |
+| After power-up | `PowerOnState <0–4>` |
+| Location | `Latitude <deg>`, `Longitude <deg>` (invariant culture, up to 6 decimals) |
+| Reset energy | `EnergyToday 0`, `EnergyYesterday 0`, `EnergyTotal 0` |
+| Restart | `Restart 1` |
 
 | Field | Unit | Field | Unit |
 |---|---|---|---|
@@ -363,6 +442,8 @@ Missing or unreadable `settings.json` means defaults. It is written when the lan
 - Shelly Gen2+ devices with authentication enabled are not supported.
 - Colour control only for Tasmota RGB lights, and only from a fixed palette; no colour temperature.
 - Channels cannot be named individually.
+- Timers and device settings only for Tasmota. Timers with the *Rule* action can be edited but not created; PowerLock is set for all relays together.
+- The device time zone (`Timezone`, `TimeStd`, `TimeDst`) cannot be changed in the app.
 - Discovery checks port 80 only and treats every range item as at most a /16. The default range is not updated when the PC joins another network while the app is running.
 - A periodic refresh that started before a command can briefly show the old state until the next refresh.
 
@@ -380,5 +461,5 @@ Produces `publish/TasmoPanel.exe` (win-x64, self-contained, single file, compres
 Development tools:
 
 - `dotnet run --project src/TasmoPanel` – run the app.
-- `tools/TasmoCli` – console tool sharing the models, drivers and discovery code: `scan [range]`, `state <host> [kind]`, `power <host> on|off [channel] [kind]`. Its output is untranslated.
+- `tools/TasmoCli` – console tool sharing the models, drivers and discovery code: `scan [range]`, `state <host> [kind]`, `power <host> on|off [channel] [kind]`, `details <host>` (Tasmota detail data, read only). Its output is untranslated.
 - `tools/make-icon.ps1` – regenerates `src/TasmoPanel/Assets/app.ico` (PowerShell 7).

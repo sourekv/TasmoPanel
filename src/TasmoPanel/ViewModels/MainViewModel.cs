@@ -94,6 +94,7 @@ public class MainViewModel : ObservableObject
         AddCommand = new RelayCommand(_ => AddDevice());
         EditCommand = new RelayCommand(p => EditDevice(p as DeviceViewModel));
         RemoveCommand = new RelayCommand(p => RemoveDevice(p as DeviceViewModel));
+        DetailsCommand = new RelayCommand(p => { if (p is DeviceViewModel d) ShowDetails?.Invoke(d); });
         RefreshCommand = new RelayCommand(_ => RefreshAllAsync());
         RoomOnCommand = new RelayCommand(_ => SetRoomAsync(true));
         RoomOffCommand = new RelayCommand(_ => SetRoomAsync(false));
@@ -108,6 +109,9 @@ public class MainViewModel : ObservableObject
 
     /// <summary>Opens the add/edit dialog. Set by the view; returns true when the user confirmed.</summary>
     public Func<DeviceConfig, IEnumerable<string>, bool>? ShowDeviceDialog { get; set; }
+
+    /// <summary>Opens the detail window of a device. Set by the view.</summary>
+    public Action<DeviceViewModel>? ShowDetails { get; set; }
 
     public ObservableCollection<DeviceViewModel> Devices { get; } = new();
     public ICollectionView View { get; }
@@ -145,6 +149,7 @@ public class MainViewModel : ObservableObject
     public ICommand AddCommand { get; }
     public ICommand EditCommand { get; }
     public ICommand RemoveCommand { get; }
+    public ICommand DetailsCommand { get; }
     public ICommand RefreshCommand { get; }
     public ICommand RoomOnCommand { get; }
     public ICommand RoomOffCommand { get; }

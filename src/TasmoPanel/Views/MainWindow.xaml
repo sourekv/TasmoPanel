@@ -9,45 +9,6 @@
         Icon="/Assets/app.ico">
 
     <Window.Resources>
-        <!-- Big round power button per relay channel -->
-        <Style x:Key="PowerButton" TargetType="Button">
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Background" Value="{DynamicResource PowerOffBrush}"/>
-            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <StackPanel Background="Transparent">
-                            <Grid Width="52" Height="52">
-                                <Ellipse x:Name="Circle" Fill="{TemplateBinding Background}"/>
-                                <!-- Power glyph drawn as a path so it sits exactly in the centre of the circle -->
-                                <Path Width="20" Height="20" Stretch="None" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                      Stroke="{TemplateBinding Foreground}" StrokeThickness="2.2"
-                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                                      Data="M 5.4,4.45 A 8,8 0 1 0 14.6,4.45 M 10,1 L 10,9.5"/>
-                            </Grid>
-                            <TextBlock x:Name="ChannelLabel" Text="{Binding Label}" FontSize="11" HorizontalAlignment="Center"
-                                       Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0"/>
-                        </StackPanel>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Circle" Property="Opacity" Value="0.85"/>
-                            </Trigger>
-                            <DataTrigger Binding="{Binding Label}" Value="">
-                                <Setter TargetName="ChannelLabel" Property="Visibility" Value="Collapsed"/>
-                            </DataTrigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding IsOn}" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
-                    <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
-
         <Style x:Key="RoomItem" TargetType="ListBoxItem">
             <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -82,10 +43,18 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel>
-                            <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="&#xE72E;" FontFamily="{StaticResource IconFont}" FontSize="13"
+                                           Foreground="{DynamicResource AccentBrush}" Margin="6,0,0,0" VerticalAlignment="Center"
+                                           ToolTip="{loc:T LockedTip}" Visibility="{Binding PowerLocked, Converter={StaticResource BoolToVis}}"/>
+                                <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                            </DockPanel>
                             <TextBlock Text="{Binding Subtitle}" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+                            <Button Style="{StaticResource IconButton}" Content="&#xE946;" ToolTip="{loc:T DetailsTip}" AutomationProperties.Name="{loc:T DetailsTip}"
+                                    Command="{Binding DataContext.DetailsCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                    CommandParameter="{Binding}"/>
                             <Button Style="{StaticResource IconButton}" Content="&#xE70F;" ToolTip="{loc:T EditTip}" AutomationProperties.Name="{loc:T EditTip}"
                                     Command="{Binding DataContext.EditCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                     CommandParameter="{Binding}"/>
@@ -107,7 +76,7 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Button Style="{StaticResource PowerButton}" Command="{Binding ToggleCommand}" Margin="0,0,10,6"/>
+                                <Button Style="{StaticResource PowerButton}" Command="{Binding ToggleCommand}" IsEnabled="{Binding CanSwitch}" Margin="0,0,10,6"/>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>

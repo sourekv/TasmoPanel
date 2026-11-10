@@ -12,6 +12,7 @@ Documentation:
 - Manual add by IP with automatic device type detection
 - On/off (including multi-channel relays), dimming, RGB light colours
 - Sensors (temperature, humidity, pressure…) and energy metering (W, V, A, kWh)
+- Device detail window (Tasmota): energy details with counter resets, timers (add, edit, delete, sunrise/sunset), device time, PowerLock, power-on state, location, restart, firmware / network / Wi-Fi information
 - Rooms with bulk "all on / all off"
 - Custom device names, optional web interface password
 - State refreshes every 5 s
@@ -53,6 +54,7 @@ To test without changing Windows settings, set these environment variables befor
 dotnet run --project tools/TasmoCli -- scan 192.168.2.0/24
 dotnet run --project tools/TasmoCli -- state 192.168.2.192
 dotnet run --project tools/TasmoCli -- power 192.168.2.192 on
+dotnet run --project tools/TasmoCli -- details 192.168.2.192
 ```
 
 ## Project layout
@@ -61,13 +63,15 @@ dotnet run --project tools/TasmoCli -- power 192.168.2.192 on
 src/TasmoPanel/
   Languages/     languages.json, cs.json, en.json (embedded dictionaries)
   Localization/  L (typed texts), {loc:T Key} XAML extension
-  Models/        DeviceConfig (persisted settings), DeviceState (live values)
+  Models/        DeviceConfig (persisted settings), DeviceState (live values),
+                 TasmotaModels (timers, detail window data)
   Services/      DeviceDriver (Tasmota, Shelly Gen1/Gen2 HTTP APIs), Discovery,
                  DeviceStore, AppSettings (JSON in %APPDATA%), ThemeManager (light/dark palettes)
-  ViewModels/    MainViewModel, DeviceViewModel, small MVVM helpers
-  Views/         MainWindow, DeviceDialog
+  ViewModels/    MainViewModel, DeviceViewModel, DeviceDetailViewModel,
+                 TimerEditViewModel, small MVVM helpers
+  Views/         MainWindow, DeviceDialog, DeviceWindow (detail), TimerDialog
 tests/
-  TasmoPanel.Tests/  dictionary consistency tests
+  TasmoPanel.Tests/  dictionary consistency and timer editor tests
 tools/
   TasmoCli/      console test tool
   make-icon.ps1  icon generator

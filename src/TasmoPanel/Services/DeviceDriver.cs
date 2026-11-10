@@ -63,18 +63,24 @@ public class TasmotaDriver : DeviceDriver
 
     public TasmotaDriver(DeviceConfig config) : base(config) { }
 
-    private Task<JsonElement> Cmd(string command, CancellationToken ct)
+    /// <summary>Runs one Tasmota command. Throws when the device does not know the command.</summary>
+    public async Task<JsonElement> Cmd(string command, CancellationToken ct = default)
     {
         var q = "/cm?cmnd=" + Uri.EscapeDataString(command);
         if (!string.IsNullOrEmpty(Config.Password))
             q += "&user=admin&password=" + Uri.EscapeDataString(Config.Password);
-        return GetJsonAsync(q, ct);
+        var result = await GetJsonAsync(q, ct).ConfigureAwait(false);
+        if (result.TryGetProperty("Command", out var c) && c.GetString() == "Unknown")
+            throw new NotSupportedException($"Tasmota does not support '{command}'.");
+        return result;
     }
 
     public override async Task<DeviceState> GetStateAsync(CancellationToken ct = default)
     {
         var root = await Cmd("Status 0", ct).ConfigureAwait(false);
         var state = new DeviceState();
+        if (root.TryGetProperty("Status", out var st) && st.TryGetProperty("PowerLock", out var pl))
+            state.PowerLocked = pl.ToString() is { Length: > 0 } lockMask && lockMask != "0";
 
         if (root.TryGetProperty("StatusSTS", out var sts))
         {
@@ -114,7 +120,151 @@ public class TasmotaDriver : DeviceDriver
 
     public override Task SetColorAsync(string hex, CancellationToken ct = default) =>
         Cmd($"Color {hex.TrimStart('#')}", ct);
+
+    // ------------------------------------------------------------ detail window
+
+    private static string Str(JsonElement parent, string name) =>
+        parent.ValueKind == JsonValueKind.Object && parent.TryGetProperty(name, out var v)
+            ? v.ValueKind switch
+            {
+                JsonValueKind.Array => string.Join(", ", v.EnumerateArray().Select(x => x.ToString()).Where(x => x.Length > 0)),
+                JsonValueKind.Number => Num(v),
+                _ => v.ToString(),
+            }
+            : "";
+
+    private static double? Dbl(JsonElement parent, string name) =>
+        parent.ValueKind == JsonValueKind.Object && parent.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number
+            ? v.GetDouble() : null;
+
+    private static JsonElement Obj(JsonElement parent, string name) =>
+        parent.ValueKind == JsonValueKind.Object && parent.TryGetProperty(name, out var v) ? v : default;
+
+    /// <summary>Reads Status 0, Timers and the location for the detail window.</summary>
+    public async Task<TasmotaDetails> GetDetailsAsync(CancellationToken ct = default)
+    {
+        var root = await Cmd("Status 0", ct).ConfigureAwait(false);
+        var d = new TasmotaDetails();
+        var st = Obj(root, "Status");
+        var prm = Obj(root, "StatusPRM");
+        var fwr = Obj(root, "StatusFWR");
+        var net = Obj(root, "StatusNET");
+        var mqt = Obj(root, "StatusMQT");
+        var tim = Obj(root, "StatusTIM");
+        var sts = Obj(root, "StatusSTS");
+        var wifi = Obj(sts, "Wifi");
+        var energy = Obj(Obj(root, "StatusSNS"), "ENERGY");
+
+        void Add(string key, string value) { if (!string.IsNullOrWhiteSpace(value)) d.Info.Add(new(key, value)); }
+        Add("DeviceName", Str(st, "DeviceName"));
+        Add("FriendlyName", Str(st, "FriendlyName"));
+        Add("Firmware", Str(fwr, "Version"));
+        Add("BuildDate", Str(fwr, "BuildDateTime").Replace('T', ' '));
+        Add("Hardware", Str(fwr, "Hardware"));
+        Add("Uptime", FormatUptime(Str(sts, "Uptime")));
+        Add("RestartReason", Str(prm, "RestartReason"));
+        Add("BootCount", Str(prm, "BootCount"));
+        Add("Hostname", Str(net, "Hostname"));
+        Add("IpAddress", Str(net, "IPAddress"));
+        Add("Gateway", Str(net, "Gateway"));
+        Add("Mac", Str(net, "Mac"));
+        Add("WifiSsid", Str(wifi, "SSId"));
+        var signal = Str(wifi, "Signal");
+        var rssi = Str(wifi, "RSSI");
+        Add("WifiSignal", signal.Length > 0 ? $"{signal} dBm ({rssi} %)" : "");
+        Add("WifiChannel", Str(wifi, "Channel"));
+        Add("Mqtt", Str(mqt, "MqttHost") is { Length: > 0 } host ? $"{host}:{Str(mqt, "MqttPort")}" : "-");
+        Add("Topic", Str(st, "Topic"));
+        Add("Timezone", Str(tim, "Timezone"));
+        Add("FreeMemory", Str(sts, "Heap") is { Length: > 0 } heap ? heap + " kB" : "");
+
+        d.PowerLocked = Str(st, "PowerLock") is { Length: > 0 } mask && mask != "0";
+        if (st.ValueKind == JsonValueKind.Object && st.TryGetProperty("PowerOnState", out var pos) && pos.ValueKind == JsonValueKind.Number)
+            d.PowerOnState = pos.GetInt32();
+        d.DeviceTime = Str(tim, "Local").Replace('T', ' ');
+        d.Sunrise = Str(tim, "Sunrise");
+        d.Sunset = Str(tim, "Sunset");
+
+        if (energy.ValueKind == JsonValueKind.Object)
+        {
+            d.Energy = new EnergyDetails
+            {
+                Power = Dbl(energy, "Power"),
+                ApparentPower = Dbl(energy, "ApparentPower"),
+                ReactivePower = Dbl(energy, "ReactivePower"),
+                Factor = Dbl(energy, "Factor"),
+                Voltage = Dbl(energy, "Voltage"),
+                Current = Dbl(energy, "Current"),
+                Today = Dbl(energy, "Today"),
+                Yesterday = Dbl(energy, "Yesterday"),
+                Total = Dbl(energy, "Total"),
+                TotalStartTime = Str(energy, "TotalStartTime").Replace('T', ' '),
+            };
+        }
+
+        var timers = await Cmd("Timers", ct).ConfigureAwait(false);
+        d.TimersEnabled = Str(timers, "Timers") is "ON" or "1";
+        for (int i = 1; i <= 16; i++)
+        {
+            if (!timers.TryGetProperty($"Timer{i}", out var t)) continue;
+            var timer = t.Deserialize<TasmotaTimer>() ?? new TasmotaTimer();
+            timer.Index = i;
+            d.Timers.Add(timer);
+        }
+
+        try
+        {
+            d.Latitude = Dbl(await Cmd("Latitude", ct).ConfigureAwait(false), "Latitude");
+            d.Longitude = Dbl(await Cmd("Longitude", ct).ConfigureAwait(false), "Longitude");
+        }
+        catch (NotSupportedException) { /* builds without sunrise support */ }
+
+        return d;
+    }
+
+    /// <summary>"12T21:31:18" -> "12 d 21:31:18".</summary>
+    private static string FormatUptime(string uptime)
+    {
+        var parts = uptime.Split('T');
+        return parts.Length == 2 ? $"{parts[0]} d {parts[1]}" : uptime;
+    }
+
+    public async Task<TasmotaTimer> SetTimerAsync(TasmotaTimer timer, CancellationToken ct = default)
+    {
+        var json = JsonSerializer.Serialize(timer);
+        var result = await Cmd($"Timer{timer.Index} {json}", ct).ConfigureAwait(false);
+        var saved = result.TryGetProperty($"Timer{timer.Index}", out var t) ? t.Deserialize<TasmotaTimer>() : null;
+        if (saved == null) throw new InvalidOperationException("Unexpected answer to Timer command.");
+        saved.Index = timer.Index;
+        return saved;
+    }
+
+    /// <summary>Resets a timer slot to factory defaults (Timer&lt;x&gt; 0).</summary>
+    public Task ClearTimerAsync(int index, CancellationToken ct = default) => Cmd($"Timer{index} 0", ct);
+
+    public Task SetTimersEnabledAsync(bool on, CancellationToken ct = default) => Cmd($"Timers {(on ? 1 : 0)}", ct);
+
+    public Task SetPowerLockAsync(bool locked, CancellationToken ct = default) => Cmd($"PowerLock {(locked ? 1 : 0)}", ct);
+
+    public Task SetPowerOnStateAsync(int value, CancellationToken ct = default) => Cmd($"PowerOnState {value}", ct);
+
+    public async Task SetLocationAsync(double latitude, double longitude, CancellationToken ct = default)
+    {
+        var inv = CultureInfo.InvariantCulture;
+        await Cmd($"Latitude {latitude.ToString("0.######", inv)}", ct).ConfigureAwait(false);
+        await Cmd($"Longitude {longitude.ToString("0.######", inv)}", ct).ConfigureAwait(false);
+    }
+
+    public Task ResetEnergyAsync(EnergyCounter counter, CancellationToken ct = default) => Cmd(counter switch
+    {
+        EnergyCounter.Today => "EnergyToday 0",
+        EnergyCounter.Yesterday => "EnergyYesterday 0",
+        _ => "EnergyTotal 0",
+    }, ct);
+
+    public Task RestartAsync(CancellationToken ct = default) => Cmd("Restart 1", ct);
 }
+
 
 public class ShellyGen1Driver : DeviceDriver
 {
