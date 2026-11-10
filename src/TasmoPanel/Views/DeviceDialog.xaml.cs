@@ -1,4 +1,5 @@
 using System.Windows;
+using TasmoPanel.Localization;
 using TasmoPanel.Models;
 using TasmoPanel.Services;
 
@@ -13,7 +14,8 @@ public partial class DeviceDialog : Window
         InitializeComponent();
         _config = config;
         bool isNew = string.IsNullOrEmpty(config.Host);
-        Heading.Text = isNew ? "Přidat zařízení" : "Upravit zařízení";
+        Heading.Text = isNew ? L.DialogAddTitle : L.DialogEditTitle;
+        Title = Heading.Text;
 
         KindBox.ItemsSource = Enum.GetValues<DeviceKind>();
         KindBox.SelectedItem = config.Kind;
@@ -30,23 +32,23 @@ public partial class DeviceDialog : Window
     {
         var host = HostBox.Text.Trim();
         if (host.Length == 0) return;
-        Info.Text = "Zjišťuji…";
+        Info.Text = L.Detecting;
         try
         {
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
             var found = await Discovery.ProbeAsync(host, cts.Token);
             if (found == null)
             {
-                Info.Text = "Na této adrese nebylo nalezeno zařízení Tasmota ani Shelly.";
+                Info.Text = L.DetectNotFound;
                 return;
             }
             KindBox.SelectedItem = found.Kind;
             if (string.IsNullOrWhiteSpace(NameBox.Text)) NameBox.Text = found.Name;
-            Info.Text = $"Rozpoznáno: {found.Kind}, {found.Name}";
+            Info.Text = L.DetectFound(found.Kind.ToString(), found.Name);
         }
         catch (Exception ex)
         {
-            Info.Text = "Chyba: " + ex.Message;
+            Info.Text = L.DescribeError(ex);
         }
     }
 
@@ -55,7 +57,7 @@ public partial class DeviceDialog : Window
         var host = HostBox.Text.Trim();
         if (host.Length == 0)
         {
-            Info.Text = "Zadej IP adresu zařízení.";
+            Info.Text = L.ErrHostRequired;
             HostBox.Focus();
             return;
         }

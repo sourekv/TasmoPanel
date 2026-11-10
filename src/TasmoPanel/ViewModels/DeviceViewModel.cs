@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
+using TasmoPanel.Localization;
 using TasmoPanel.Models;
 using TasmoPanel.Services;
 
@@ -30,19 +31,26 @@ public class DeviceViewModel : ObservableObject
     private DeviceDriver _driver;
     private bool _isOnline;
     private bool _hasLoaded;
-    private string? _error;
+    private Exception? _error;
     private int _dimmer;
     private bool _hasDimmer;
     private bool _hasColor;
     private bool _busy;
     private bool _applyingState;
-    private IReadOnlyList<SensorValue> _sensors = Array.Empty<SensorValue>();
+    private IReadOnlyList<SensorValue> _sensorValues = Array.Empty<SensorValue>();
 
     public DeviceViewModel(DeviceConfig config)
     {
         Config = config;
         _driver = DeviceDriver.Create(config);
         SetColorCommand = new RelayCommand(p => SetColorAsync(p as string ?? "#FFFFFF"));
+    }
+
+    /// <summary>Re-raises texts composed in this view model after the UI language changed.</summary>
+    public void LanguageChanged()
+    {
+        OnPropertyChanged(nameof(Error));
+        OnPropertyChanged(nameof(Sensors));
     }
 
     public DeviceConfig Config { get; }
@@ -62,11 +70,17 @@ public class DeviceViewModel : ObservableObject
 
     public bool IsOnline { get => _isOnline; private set { if (Set(ref _isOnline, value)) OnPropertyChanged(nameof(IsOffline)); } }
     public bool IsOffline => _hasLoaded && !_isOnline;
-    public string? Error { get => _error; private set => Set(ref _error, value); }
+    /// <summary>Localized description of the last failure, or null.</summary>
+    public string? Error => _error == null ? null : L.DescribeError(_error);
     public bool AnyOn => Channels.Any(c => c.IsOn);
     public bool HasDimmer { get => _hasDimmer; private set => Set(ref _hasDimmer, value); }
     public bool HasColor { get => _hasColor; private set => Set(ref _hasColor, value); }
-    public IReadOnlyList<SensorValue> Sensors { get => _sensors; private set => Set(ref _sensors, value); }
+    /// <summary>Sensor rows with translated labels.</summary>
+    public IReadOnlyList<SensorRow> Sensors => _sensorValues
+        .Select(v => new SensorRow(
+            string.Join(" ", new[] { v.Source, L.Sensor(v.Field), v.Index?.ToString() }.Where(x => !string.IsNullOrEmpty(x))),
+            v.Value))
+        .ToList();
 
     /// <summary>Bound to the slider (with a binding delay), so it is sent once the user stops dragging.</summary>
     public int Dimmer
@@ -98,12 +112,12 @@ public class DeviceViewModel : ObservableObject
             var state = await _driver.GetStateAsync();
             Apply(state);
             IsOnline = true;
-            Error = null;
+            SetError(null);
         }
         catch (Exception ex)
         {
             IsOnline = false;
-            Error = ex is TaskCanceledException ? "Zařízení neodpovídá" : ex.Message;
+            SetError(ex);
         }
         finally
         {
@@ -133,14 +147,20 @@ public class DeviceViewModel : ObservableObject
         try
         {
             await action();
-            Error = null;
+            SetError(null);
         }
         catch (Exception ex)
         {
-            Error = ex is TaskCanceledException ? "Zařízení neodpovídá" : ex.Message;
+            SetError(ex);
         }
         await Task.Delay(250);
         await RefreshAsync();
+    }
+
+    private void SetError(Exception? ex)
+    {
+        _error = ex;
+        OnPropertyChanged(nameof(Error));
     }
 
     private void Apply(DeviceState state)
@@ -159,7 +179,8 @@ public class DeviceViewModel : ObservableObject
             HasDimmer = state.Dimmer.HasValue;
             if (state.Dimmer.HasValue) Dimmer = state.Dimmer.Value;
             HasColor = !string.IsNullOrEmpty(state.Color) && state.Color.Length >= 6;
-            Sensors = state.Sensors;
+            _sensorValues = state.Sensors;
+            OnPropertyChanged(nameof(Sensors));
         }
         finally
         {
@@ -167,3 +188,5 @@ public class DeviceViewModel : ObservableObject
         }
     }
 }
+
+public record SensorRow(string Label, string Value);

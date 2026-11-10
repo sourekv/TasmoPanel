@@ -53,7 +53,7 @@ public static class Discovery
             {
                 var bits = part.Split('/');
                 if (!IPAddress.TryParse(bits[0], out var ip) || !int.TryParse(bits[1], out var prefix) || prefix < 16 || prefix > 32)
-                    throw new FormatException($"Neplatný rozsah: {part} (podporováno /16 až /32)");
+                    throw new RangeFormatException(part, prefixOutOfRange: true);
                 uint baseIp = ToUInt(ip) & (prefix == 0 ? 0 : uint.MaxValue << (32 - prefix));
                 uint count = 1u << (32 - prefix);
                 uint first = count > 2 ? 1u : 0u, last = count > 2 ? count - 2 : count - 1;
@@ -62,16 +62,16 @@ public static class Discovery
             else if (part.Contains('-'))
             {
                 var bits = part.Split('-');
-                if (!IPAddress.TryParse(bits[0], out var start)) throw new FormatException($"Neplatný rozsah: {part}");
+                if (!IPAddress.TryParse(bits[0], out var start)) throw new RangeFormatException(part);
                 uint s = ToUInt(start), e;
                 if (IPAddress.TryParse(bits[1], out var end)) e = ToUInt(end);
                 else if (byte.TryParse(bits[1], out var lastOctet)) e = (s & 0xFFFFFF00) | lastOctet;
-                else throw new FormatException($"Neplatný rozsah: {part}");
-                if (e < s || e - s > 65535) throw new FormatException($"Neplatný rozsah: {part}");
+                else throw new RangeFormatException(part);
+                if (e < s || e - s > 65535) throw new RangeFormatException(part);
                 for (uint i = s; i <= e; i++) result.Add(FromUInt(i));
             }
             else if (IPAddress.TryParse(part, out var single)) result.Add(single);
-            else throw new FormatException($"Neplatná adresa: {part}");
+            else throw new RangeFormatException(part);
         }
         return result.Distinct().ToList();
     }
@@ -144,7 +144,7 @@ public static class Discovery
                 return new DeviceConfig { Host = host, Kind = DeviceKind.Tasmota, Name = string.IsNullOrWhiteSpace(name) ? host : name! };
             }
             if (root.TryGetProperty("WARNING", out _)) // password protected Tasmota
-                return new DeviceConfig { Host = host, Kind = DeviceKind.Tasmota, Name = $"Tasmota {host} (heslo)" };
+                return new DeviceConfig { Host = host, Kind = DeviceKind.Tasmota, Name = $"Tasmota {host} 🔒" };
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch { }
@@ -197,4 +197,18 @@ public static class Discovery
 
     private static IPAddress FromUInt(uint v) =>
         new(new[] { (byte)(v >> 24), (byte)(v >> 16), (byte)(v >> 8), (byte)v });
+}
+
+/// <summary>Invalid item in a scan range; the UI turns it into a localized message.</summary>
+public class RangeFormatException : FormatException
+{
+    public RangeFormatException(string item, bool prefixOutOfRange = false)
+        : base(prefixOutOfRange ? $"Invalid range: {item} (/16 to /32 supported)" : $"Invalid range or address: {item}")
+    {
+        Item = item;
+        PrefixOutOfRange = prefixOutOfRange;
+    }
+
+    public string Item { get; }
+    public bool PrefixOutOfRange { get; }
 }

@@ -4,25 +4,76 @@ using System.Windows;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Threading;
+using TasmoPanel.Localization;
 using TasmoPanel.Models;
 using TasmoPanel.Services;
 
 namespace TasmoPanel.ViewModels;
 
+public enum RoomKind { All, Named, None }
+
+/// <summary>Entry of the room list. The two special entries are translated; named rooms are shown as typed.</summary>
+public class RoomItem : ObservableObject
+{
+    public RoomItem(RoomKind kind, string name = "")
+    {
+        Kind = kind;
+        Name = name;
+    }
+
+    public RoomKind Kind { get; }
+    public string Name { get; }
+
+    public string Display => Kind switch
+    {
+        RoomKind.All => L.RoomAll,
+        RoomKind.None => L.RoomNone,
+        _ => Name,
+    };
+
+    public bool SameAs(RoomItem? other) => other != null && other.Kind == Kind &&
+        string.Equals(other.Name, Name, StringComparison.CurrentCultureIgnoreCase);
+
+    public void LanguageChanged() => OnPropertyChanged(nameof(Display));
+}
+
+/// <summary>Item of the Settings → Language menu. Code null = follow Windows.</summary>
+public class LanguageOption : ObservableObject
+{
+    private bool _isSelected;
+
+    public LanguageOption(string? code, string nativeName)
+    {
+        Code = code;
+        NativeName = nativeName;
+    }
+
+    public string? Code { get; }
+    private string NativeName { get; }
+
+    /// <summary>Language names are always shown in their own language; only "System" is translated.</summary>
+    public string Display => Code == null ? L.LanguageAuto : NativeName;
+    public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value); }
+
+    /// <summary>Set by the main view model; menu items in a popup cannot reach the window's DataContext.</summary>
+    public ICommand? SelectCommand { get; set; }
+
+    public void LanguageChanged() => OnPropertyChanged(nameof(Display));
+}
+
 public class MainViewModel : ObservableObject
 {
-    public const string AllRooms = "Všechna zařízení";
-    public const string NoRoom = "Bez místnosti";
-
     private readonly DispatcherTimer _poll = new() { Interval = TimeSpan.FromSeconds(5) };
-    private string _selectedRoom = AllRooms;
+    private readonly AppSettings _settings;
+    private RoomItem _selectedRoom = new(RoomKind.All);
     private string _scanRange;
-    private string _status = "";
+    private Func<string> _status = () => "";
     private bool _isScanning;
     private CancellationTokenSource? _scanCts;
 
-    public MainViewModel()
+    public MainViewModel(AppSettings settings)
     {
+        _settings = settings;
         foreach (var cfg in DeviceStore.Load()) Devices.Add(new DeviceViewModel(cfg));
 
         View = CollectionViewSource.GetDefaultView(Devices);
@@ -32,6 +83,11 @@ public class MainViewModel : ObservableObject
         _scanRange = string.Join(", ", Discovery.LocalRanges());
         RebuildRooms();
 
+        LanguageOptions.Add(new LanguageOption(null, ""));
+        foreach (var lang in L.Languages) LanguageOptions.Add(new LanguageOption(lang.Code, lang.Name));
+        foreach (var option in LanguageOptions) option.SelectCommand = new RelayCommand(_ => SetLanguage(option));
+        MarkSelectedLanguage();
+
         ScanCommand = new RelayCommand(_ => ToggleScanAsync());
         AddCommand = new RelayCommand(_ => AddDevice());
         EditCommand = new RelayCommand(p => EditDevice(p as DeviceViewModel));
@@ -39,6 +95,8 @@ public class MainViewModel : ObservableObject
         RefreshCommand = new RelayCommand(_ => RefreshAllAsync());
         RoomOnCommand = new RelayCommand(_ => SetRoomAsync(true));
         RoomOffCommand = new RelayCommand(_ => SetRoomAsync(false));
+
+        L.LanguageChanged += OnLanguageChanged;
 
         _poll.Tick += async (_, _) => await RefreshAllAsync();
         _poll.Start();
@@ -51,28 +109,33 @@ public class MainViewModel : ObservableObject
 
     public ObservableCollection<DeviceViewModel> Devices { get; } = new();
     public ICollectionView View { get; }
-    public ObservableCollection<string> Rooms { get; } = new();
+    public ObservableCollection<RoomItem> Rooms { get; } = new();
+    public ObservableCollection<LanguageOption> LanguageOptions { get; } = new();
 
-    public string SelectedRoom
+    public RoomItem SelectedRoom
     {
         get => _selectedRoom;
         set
         {
-            if (!Set(ref _selectedRoom, value ?? AllRooms)) return;
+            // The ListBox briefly sets null while the room list is rebuilt.
+            if (value == null || !Set(ref _selectedRoom, value)) return;
             View.Refresh();
             OnPropertyChanged(nameof(RoomTitle));
         }
     }
 
-    public string RoomTitle => SelectedRoom;
+    public string RoomTitle => SelectedRoom.Display;
     public string ScanRange { get => _scanRange; set => Set(ref _scanRange, value); }
-    public string Status { get => _status; private set => Set(ref _status, value); }
+
+    /// <summary>Status line. Stored as a function so it can be re-rendered after a language change.</summary>
+    public string Status => _status();
+
     public bool IsScanning
     {
         get => _isScanning;
         private set { if (Set(ref _isScanning, value)) OnPropertyChanged(nameof(ScanButtonText)); }
     }
-    public string ScanButtonText => IsScanning ? "Zastavit" : "Hledat zařízení";
+    public string ScanButtonText => IsScanning ? L.ScanStop : L.Scan;
     public bool IsEmpty => Devices.Count == 0;
 
     public ICommand ScanCommand { get; }
@@ -83,11 +146,19 @@ public class MainViewModel : ObservableObject
     public ICommand RoomOnCommand { get; }
     public ICommand RoomOffCommand { get; }
 
-    private bool MatchesRoom(DeviceViewModel d) => SelectedRoom switch
+    private void SetStatus(Func<string> status)
     {
-        AllRooms => true,
-        NoRoom => string.IsNullOrWhiteSpace(d.Room),
-        _ => string.Equals(d.Room, SelectedRoom, StringComparison.CurrentCultureIgnoreCase),
+        _status = status;
+        OnPropertyChanged(nameof(Status));
+    }
+
+    private string NewDeviceRoom => SelectedRoom.Kind == RoomKind.Named ? SelectedRoom.Name : "";
+
+    private bool MatchesRoom(DeviceViewModel d) => SelectedRoom.Kind switch
+    {
+        RoomKind.All => true,
+        RoomKind.None => string.IsNullOrWhiteSpace(d.Room),
+        _ => string.Equals(d.Room.Trim(), SelectedRoom.Name, StringComparison.CurrentCultureIgnoreCase),
     };
 
     private IEnumerable<string> NamedRooms() => Devices.Select(d => d.Room.Trim())
@@ -99,25 +170,56 @@ public class MainViewModel : ObservableObject
     {
         var selected = SelectedRoom;
         Rooms.Clear();
-        Rooms.Add(AllRooms);
-        foreach (var r in NamedRooms()) Rooms.Add(r);
-        if (Devices.Any(d => string.IsNullOrWhiteSpace(d.Room)) && Rooms.Count > 1) Rooms.Add(NoRoom);
-        SelectedRoom = Rooms.Contains(selected) ? selected : AllRooms;
+        Rooms.Add(new RoomItem(RoomKind.All));
+        foreach (var r in NamedRooms()) Rooms.Add(new RoomItem(RoomKind.Named, r));
+        if (Devices.Any(d => string.IsNullOrWhiteSpace(d.Room)) && Rooms.Count > 1) Rooms.Add(new RoomItem(RoomKind.None));
+        _selectedRoom = Rooms.FirstOrDefault(r => r.SameAs(selected)) ?? Rooms[0];
+        View.Refresh();
         OnPropertyChanged(nameof(SelectedRoom));
+        OnPropertyChanged(nameof(RoomTitle));
         OnPropertyChanged(nameof(IsEmpty));
     }
+
+    private void SetLanguage(LanguageOption? option)
+    {
+        if (option == null) return;
+        _settings.Language = option.Code;
+        try { _settings.Save(); }
+        catch (Exception ex) { ShowError(L.SaveFailed(ex.Message)); }
+        L.Current = L.Resolve(option.Code);
+        MarkSelectedLanguage();
+    }
+
+    private void MarkSelectedLanguage()
+    {
+        foreach (var o in LanguageOptions) o.IsSelected = o.Code == _settings.Language;
+    }
+
+    private void OnLanguageChanged()
+    {
+        foreach (var r in Rooms) r.LanguageChanged();
+        foreach (var o in LanguageOptions) o.LanguageChanged();
+        foreach (var d in Devices) d.LanguageChanged();
+        OnPropertyChanged(nameof(RoomTitle));
+        OnPropertyChanged(nameof(ScanButtonText));
+        OnPropertyChanged(nameof(Status));
+    }
+
+    private static void ShowError(string message) =>
+        MessageBox.Show(message, L.ErrorCaption, MessageBoxButton.OK, MessageBoxImage.Warning);
 
     private void Save()
     {
         try { DeviceStore.Save(Devices.Select(d => d.Config)); }
-        catch (Exception ex) { MessageBox.Show($"Nepodařilo se uložit seznam zařízení:\n{ex.Message}", "TasmoPanel"); }
+        catch (Exception ex) { ShowError(L.SaveFailed(ex.Message)); }
     }
 
     private void UpdateStatus()
     {
         if (IsScanning) return;
-        var online = Devices.Count(d => d.IsOnline);
-        Status = Devices.Count == 0 ? "Žádná zařízení" : $"{Devices.Count} zařízení, {online} online";
+        SetStatus(() => Devices.Count == 0
+            ? L.StatusNoDevices
+            : L.StatusDevices(Devices.Count, Devices.Count(d => d.IsOnline)));
     }
 
     private async Task RefreshAllAsync()
@@ -134,7 +236,7 @@ public class MainViewModel : ObservableObject
 
     private void AddDevice()
     {
-        var cfg = new DeviceConfig { Room = SelectedRoom is AllRooms or NoRoom ? "" : SelectedRoom };
+        var cfg = new DeviceConfig { Room = NewDeviceRoom };
         if (ShowDeviceDialog?.Invoke(cfg, NamedRooms()) != true) return;
         var vm = new DeviceViewModel(cfg);
         Devices.Add(vm);
@@ -149,14 +251,13 @@ public class MainViewModel : ObservableObject
         if (ShowDeviceDialog?.Invoke(vm.Config, NamedRooms()) != true) return;
         vm.ConfigChanged();
         RebuildRooms();
-        View.Refresh();
         Save();
     }
 
     private void RemoveDevice(DeviceViewModel? vm)
     {
         if (vm == null) return;
-        if (MessageBox.Show($"Odebrat zařízení „{vm.Name}“ ze seznamu?", "TasmoPanel",
+        if (MessageBox.Show(L.ConfirmRemove(vm.Name), "TasmoPanel",
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         Devices.Remove(vm);
         RebuildRooms();
@@ -174,21 +275,24 @@ public class MainViewModel : ObservableObject
 
         List<System.Net.IPAddress> hosts;
         try { hosts = Discovery.ParseRanges(ScanRange); }
-        catch (FormatException ex) { MessageBox.Show(ex.Message, "TasmoPanel"); return; }
-        if (hosts.Count == 0) { MessageBox.Show("Zadej rozsah adres, např. 192.168.1.0/24", "TasmoPanel"); return; }
+        catch (RangeFormatException ex)
+        {
+            ShowError(ex.PrefixOutOfRange ? L.RangePrefix(ex.Item) : L.RangeInvalid(ex.Item));
+            return;
+        }
+        if (hosts.Count == 0) { ShowError(L.RangeEmpty); return; }
 
         IsScanning = true;
         _scanCts = new CancellationTokenSource();
-        var progress = new Progress<(int done, int total)>(p => Status = $"Hledám… {p.done}/{p.total}");
-        int added = 0, foundCount = 0;
+        var progress = new Progress<(int done, int total)>(p => SetStatus(() => L.StatusScanning(p.done, p.total)));
         try
         {
             var found = await Discovery.ScanAsync(hosts, progress, _scanCts.Token);
-            foundCount = found.Count;
+            int added = 0;
             foreach (var cfg in found)
             {
                 if (Devices.Any(d => d.Config.Host == cfg.Host)) continue;
-                cfg.Room = SelectedRoom is AllRooms or NoRoom ? "" : SelectedRoom;
+                cfg.Room = NewDeviceRoom;
                 var vm = new DeviceViewModel(cfg);
                 Devices.Add(vm);
                 _ = vm.RefreshAsync();
@@ -196,12 +300,12 @@ public class MainViewModel : ObservableObject
             }
             if (added > 0) { RebuildRooms(); Save(); }
             IsScanning = false;
-            Status = $"Nalezeno {foundCount} zařízení, přidáno {added} nových";
+            SetStatus(() => L.StatusScanDone(found.Count, added));
         }
         catch (OperationCanceledException)
         {
             IsScanning = false;
-            Status = "Hledání zastaveno";
+            SetStatus(() => L.StatusScanStopped);
         }
         finally
         {

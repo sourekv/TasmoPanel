@@ -1,8 +1,8 @@
 # TasmoPanel – Application Specification
 
-Version 0.2.0 · Windows 10/11 desktop application for local control of Tasmota and Shelly devices.
+Version 0.3.0 · Windows 10/11 desktop application for local control of Tasmota and Shelly devices.
 
-For how to use the app, see [USER_GUIDE.md](USER_GUIDE.md).
+For how to use the app, see [USER_GUIDE.md](USER_GUIDE.md). UI texts below are quoted from the English dictionary (`en.json`); section 4 describes the languages.
 
 ## 1. Purpose and scope
 
@@ -26,80 +26,166 @@ Out of scope: device configuration (Wi-Fi, firmware, rules, timers), automations
 | Distribution | One self-contained, compressed `TasmoPanel.exe` (~63 MB); no runtime installation required |
 | Icon | Embedded application icon (also used for the window title bar) |
 | Installation | None – copy the exe anywhere and run it |
-| UI language | Czech |
+| UI languages | Czech, English (section 4) |
 
 ## 3. User interface
 
 ### 3.1 Main window
 
-Default size 1100 × 720, minimum 640 × 420.
+Default size 1100 × 720, minimum 640 × 420. Window title `TasmoPanel`.
 
-**Sidebar (left, 230 px)**
+**Sidebar (left, 230 px)**, top to bottom:
 
-1. App name and subtitle *Lokální ovládání bez cloudu*.
-2. **MÍSTNOSTI** – room list (section 5).
-3. Status line at the bottom: `N zařízení, M online`, `Žádná zařízení`, or scan progress / result (section 6).
+1. App name and subtitle *Local control, no cloud*.
+2. **ROOMS** – room list (section 6).
+3. Status line: `{count} devices, {online} online`, *No devices*, or scan progress / result (section 7).
 
 **Main area**
 
-1. Header: selected room name, **Vše zapnout**, **Vše vypnout**, refresh button (⟳).
-2. Scan bar: **Rozsah IP** text box, **Hledat zařízení** / **Zastavit** button, **Přidat ručně** button.
+1. Header: selected room name, **All on**, **All off**, refresh button (⟳, *Refresh state*), settings button (⚙, *Settings*).
+2. Scan bar: **IP range** text box, **Find devices** / **Stop** button, **Add manually** button.
 3. Device cards in a wrapping, scrollable panel, sorted by name.
-4. Empty state (no devices at all): icon, *Zatím žádná zařízení* and a short hint.
+4. Empty state (no devices at all): icon, *No devices yet* and a short hint.
 
-### 3.2 Device card
+### 3.2 Settings menu
+
+The settings button opens a drop-down menu below it (left or right click):
+
+```
+Language  ›  ✓ Same as Windows
+                Čeština
+                English
+```
+
+- *Language* is a submenu with one item per option of section 4.1; the active option has a check mark and semibold text.
+- Choosing an item switches the language immediately and closes the menu.
+- Menus use theme-aware templates (panel colour, rounded border, accent check mark) in both light and dark theme.
+- Icon buttons (⟳, ⚙, ✎, 🗑) have accessible names equal to their tooltip, for screen readers and UI automation.
+
+### 3.3 Device card
 
 Fixed width 300 px. From top to bottom:
 
 | Element | Content | Visibility |
 |---|---|---|
 | Header | Name; `host · type`; Edit (✎) and Remove (🗑) icons | always |
-| Error | Last error text, or *Offline* | device not reachable after the first refresh |
+| Error | Description of the last failure (section 5), or *Offline* | device not reachable after the first refresh |
 | Power buttons | One round button per channel; label `1`, `2`, … below when there are 2+ channels | channels reported by the device |
 | Brightness | Slider 0–100 with value in % | device reports a dimmer value |
 | Colours | 10 swatches: `#FFFFFF #FFD8A8 #FF3B30 #FF9500 #FFCC00 #34C759 #00C7BE #007AFF #AF52DE #FF2D55` | Tasmota reports an RGB colour (`Color` with ≥ 6 hex digits) |
-| Sensors | `Label … value unit` rows | values reported (section 7) |
+| Sensors | `label … value unit` rows; label = `[source] translated field [index]` | values reported (section 8) |
 
 Visual states: orange outline when any channel is on; 60 % opacity when offline. Power button: accent (orange) fill when on, neutral fill when off.
 
-### 3.3 Device dialog (Add / Edit)
+### 3.4 Device dialog (Add / Edit)
 
-Modal, centred on the main window. Fields: **Název**, **IP adresa nebo hostname** + **Rozpoznat**, **Typ** (`Tasmota`, `ShellyGen1`, `ShellyGen2`), **Místnost** (editable combo with existing rooms), **Heslo webového rozhraní (nepovinné)**, info line, **Zrušit** / **Uložit**.
+Modal, centred on the main window. Fields: **Name**, **IP address or hostname** + **Detect**, **Type** (`Tasmota`, `ShellyGen1`, `ShellyGen2`), **Room** (editable combo with existing rooms), **Web interface password (optional)**, info line, **Cancel** / **Save**.
 
-- Title *Přidat zařízení* when the host is empty, otherwise *Upravit zařízení*.
+- Heading and window title *Add device* when the host is empty, otherwise *Edit device*.
 - Focus: host field when adding, name field when editing.
-- **Rozpoznat** probes the host (section 6.3) with a 5 s timeout, sets *Typ*, and sets *Název* only if it is empty. Result or error is shown in the info line.
-- **Uložit** requires a non-empty host. Empty name → host is used. Empty password → stored as `null`. All values are trimmed.
-- When adding, *Místnost* is pre-filled with the selected room (empty for *Všechna zařízení* / *Bez místnosti*).
+- **Detect** probes the host (section 7.3) with a 5 s timeout, sets *Type*, and sets *Name* only if it is empty. The info line shows *Detecting…*, then *Detected: {kind}, {name}*, *No Tasmota or Shelly device found at this address.* or an error (section 5).
+- **Save** requires a non-empty host (*Enter the device IP address.*). Empty name → host is used. Empty password → stored as `null`. All values are trimmed.
+- When adding, *Room* is pre-filled with the selected named room (empty for *All devices* / *No room*).
 
-### 3.4 Remove
+### 3.5 Remove
 
-Confirmation box *Odebrat zařízení „name“ ze seznamu?* (Yes/No). Only the list entry is removed.
+Confirmation box *Remove device “{name}” from the list?* (Yes/No). Only the list entry is removed.
 
-## 4. Device state and refresh
+## 4. Languages
+
+- Supported: Czech (`cs`) and English (`en`). Each language has its own complete dictionary; no language falls back to another.
+- All texts of the application – windows, dialogs, tooltips, status line, room list entries, error messages and sensor labels – come from the dictionaries.
+- Not translated: device and room names entered by the user, sensor source names reported by devices (e.g. `DS18B20`), device type names, and the buttons of standard Windows message boxes (Yes / No / OK), which follow the Windows display language.
+
+### 4.1 Choosing the language
+
+*Settings → Language* (section 3.2) has one item per option; the active option is checked.
+
+| Option | Saved value | Effective language |
+|---|---|---|
+| *Same as Windows* (default) | `null` | Windows UI language (`CurrentUICulture`, then `InstalledUICulture`) if supported, otherwise the fallback (English) |
+| *Čeština* | `"cs"` | Czech |
+| *English* | `"en"` | English |
+
+- Language names are shown in their own language; only *Same as Windows* is translated.
+- Switching takes effect immediately for the whole UI, including open cards and the status line, and is saved to `settings.json` (section 10.4).
+- A saved code that is not supported (e.g. after removing a language) is treated as *Same as Windows*.
+- Test override: environment variable `TASMOPANEL_LANG=cs|en` sets the start language without saving it.
+
+### 4.2 Dictionary files
+
+Files in `src/TasmoPanel/Languages/`, embedded into the exe at build time:
+
+| File | Content |
+|---|---|
+| `languages.json` | The list of languages in display order (`code`, native `name`) and the `fallback` code |
+| `cs.json`, `en.json` | One dictionary per language: a flat JSON object `"Key": "text"` |
+
+Dictionary rules:
+
+- Keys are identical in every dictionary. A key missing at runtime is shown as `[Key]`.
+- Placeholders are written as `{name}` (e.g. `"ConfirmRemove": "Remove device “{name}” from the list?"`); every language must use the same placeholders for a key, their order may differ.
+- `\n` is a line break.
+- Sensor labels use the keys `Sensor.<field>`, where `<field>` is the field name reported by the device (section 8). A field without a key is shown as reported.
+
+### 4.3 Code
+
+- `Localization/L.cs` loads the files and exposes one typed member per key for code (`L.ScanStop`, `L.StatusDevices(count, online)`, …) and raises `LanguageChanged` after a switch.
+- XAML uses the markup extension `{loc:T Key}`, a one-way binding to an indexer source that is refreshed on a switch.
+- View models re-raise texts they compose themselves (status line, room names, errors, sensor labels) on `LanguageChanged`. The status line is stored as a function, so a message such as the scan result is re-rendered in the new language.
+
+### 4.4 Tests
+
+`tests/TasmoPanel.Tests/LanguageTests.cs` fails when:
+
+- the language list is empty, has duplicates or its fallback is not in the list,
+- a dictionary misses or adds a key compared to the fallback, or has an empty text,
+- a translation uses different placeholders than the fallback,
+- a typed member of `L` has no key,
+- a key used in XAML (`{loc:T Key}`) or code (`L.Get("Key")`) is missing,
+- a sensor field from section 8 has no `Sensor.<field>` key,
+- language resolution does not prefer saved → system → fallback.
+
+### 4.5 Adding a language
+
+Create `<code>.json` with all keys (copy `en.json` and translate) and add `{ "code": "<code>", "name": "<native name>" }` to `languages.json`. No code changes are needed. The code must be the two-letter ISO 639-1 code, so that it matches the Windows UI language for *Same as Windows*.
+
+## 5. Device state and refresh
 
 - All devices are refreshed in parallel at start-up and every **5 s** (and on ⟳).
 - A refresh of one device is skipped if the previous one for that device is still running.
-- Driver HTTP timeout: **3 s**. A timeout shows *Zařízení neodpovídá*; any other failure shows the exception message.
+- Driver HTTP timeout: **3 s**.
 - **Commands** (power, brightness, colour) update the UI optimistically, send the request, wait 250 ms and refresh the device.
 - Brightness is sent with a 350 ms binding delay, i.e. after the slider stops moving. State updates from the device never send a command back.
 - If the number of channels reported by a device changes, its power buttons are rebuilt.
-- *Vše zapnout / Vše vypnout* sends on/off to every channel of every **online** device in the current room filter.
+- **All on / All off** sends on/off to every channel of every **online** device in the current room filter.
 
-## 5. Rooms
+Errors are kept as the exception and described in the current language when shown:
+
+| Failure | Text |
+|---|---|
+| Timeout | *Device not responding* |
+| HTTP 401 | *Wrong or missing password (HTTP 401)* |
+| Other HTTP status | *Device returned HTTP error {code}* |
+| Connection failed | *Cannot connect to the device* |
+| Unexpected JSON | *Invalid response from the device* |
+| Anything else | *Error: {message}* |
+
+## 6. Rooms
 
 - A room is the free-text `Room` field of a device (trimmed).
-- List order: *Všechna zařízení*, named rooms (distinct, case-insensitive, sorted), then *Bez místnosti* if at least one device has no room **and** at least one named room exists.
-- Filter: *Všechna zařízení* = all; *Bez místnosti* = empty room; otherwise case-insensitive equality.
-- The list is rebuilt after add, edit, remove and scan. If the selected room no longer exists, *Všechna zařízení* is selected.
+- List order: *All devices*, named rooms (distinct, case-insensitive, sorted), then *No room* if at least one device has no room **and** at least one named room exists.
+- Filter: *All devices* = all; *No room* = empty room; otherwise case-insensitive equality.
+- The list is rebuilt after add, edit, remove and scan. The selection is kept by kind and name; if the selected room no longer exists, *All devices* is selected.
+- *All devices* and *No room* are translated; named rooms are shown as entered.
 
-## 6. Discovery
+## 7. Discovery
 
-### 6.1 Default range
+### 7.1 Default range
 
-/24 networks of all IPv4 interfaces that are up, not loopback, not link-local (169.254.x.x) and have an IPv4 default gateway. If no interface has a gateway, all up interfaces are used. This skips host-only networks of VirtualBox, Hyper-V or WSL.
+/24 networks of all IPv4 interfaces that are up, not loopback, not link-local (169.254.x.x) and have an IPv4 default gateway. If no interface has a gateway, all up interfaces are used. This skips host-only networks of VirtualBox, Hyper-V or WSL. The range is computed once at start-up.
 
-### 6.2 Range syntax
+### 7.2 Range syntax
 
 Comma, semicolon or space separated items:
 
@@ -110,9 +196,9 @@ Comma, semicolon or space separated items:
 | `a.b.c.d-e.f.g.h` | inclusive range, at most 65 536 addresses |
 | `a.b.c.d` | single host |
 
-Duplicates are removed. Invalid input shows a message box and the scan does not start.
+Duplicates are removed. Invalid input shows a warning (*Invalid range or address: {item}*, *Invalid range: {item} (/16 to /32 supported)* or *Enter an address range, e.g. 192.168.1.0/24*) and the scan does not start.
 
-### 6.3 Scan
+### 7.3 Scan
 
 1. **Pass 1**: TCP connect to port 80 with a **1.5 s** timeout, 48 hosts in parallel.
 2. **Pass 2**: hosts whose port 80 did not answer get a second attempt with a **2.5 s** timeout, 64 in parallel. Reason: ESP devices in power-save mode that are not in the PC's ARP cache can take more than a second to accept the first connection, especially while the scan floods the Wi-Fi with ARP requests.
@@ -121,23 +207,25 @@ Duplicates are removed. Invalid input shows a message box and the scan does not 
 | Request | Match | Result |
 |---|---|---|
 | `GET /cm?cmnd=Status` | JSON has `Status` | Tasmota; name = `Status.DeviceName`, else `FriendlyName[0]`, else host |
-| same | JSON has `WARNING` (password needed) | Tasmota; name = `Tasmota <host> (heslo)` |
+| same | JSON has `WARNING` (password needed) | Tasmota; name = `Tasmota <host> 🔒` |
 | `GET /shelly` | `gen` ≥ 2 | ShellyGen2; name = `name`, else `id` |
 | same | has `type` | ShellyGen1; name = `<type> <host>` |
 
-Found devices are sorted by IP. Devices whose host is already in the list are skipped; new ones get the selected room and are saved immediately.
+Generated names contain no translated text, because they are saved and must not change with the language.
 
-Status line: `Hledám… done/total` while running, `Nalezeno X zařízení, přidáno Y nových` when done, `Hledání zastaveno` after **Zastavit**. A /24 scan takes about 20 s.
+Found devices are sorted by IP. Devices whose host is already in the list are skipped; new ones get the selected named room and are saved immediately.
 
-## 7. Device protocols
+Status line: *Scanning… {done}/{total}* while running, *Found {found} devices, added {added} new* when done, *Scan stopped* after **Stop**. A /24 scan takes about 20 s.
 
-### 7.1 Tasmota
+## 8. Device protocols
+
+### 8.1 Tasmota
 
 - Request: `GET http://<host>/cm?cmnd=<command>`; with a password, `&user=admin&password=<password>` is appended.
 - State: `Status 0`.
   - Channels: `StatusSTS.POWER` or `POWER1…POWERn` (`"ON"` / `"OFF"`), ordered by number.
   - Brightness: `StatusSTS.Dimmer`. Colour: `StatusSTS.Color`.
-  - Sensors: every numeric field of every object in `StatusSNS` whose name is in the table below. Label = `<sensor> <field>`, or just `<field>` for `ENERGY`.
+  - Sensors: every numeric field of every object in `StatusSNS` whose name is in the table below. Source = the object name (e.g. `DS18B20`), none for `ENERGY`.
 - Commands: `Power<n> ON|OFF` (n = channel + 1), `Dimmer <0–100>`, `Color <RRGGBB>`.
 
 | Field | Unit | Field | Unit |
@@ -149,25 +237,25 @@ Status line: `Hledám… done/total` while running, `Nalezeno X zařízení, př
 | Illuminance | lx | Total | kWh |
 | CarbonDioxide | ppm | | |
 
-### 7.2 Shelly Gen1
+### 8.2 Shelly Gen1
 
 - Requests use HTTP Basic auth `admin:<password>` when a password is set.
 - State: `GET /status`.
   - Channels from `relays[].ison`; if there are no relays, from `lights[].ison` (the device is then treated as a light).
   - Brightness: `lights[0].brightness`.
-  - Sensors: `meters[].power` (W), `tmp.tC` (°), `hum.value` (%).
+  - Sensors: `meters[].power` as field `Power` (W, with index 1…n when there are several meters), `tmp.tC` as `Temperature` (°), `hum.value` as `Humidity` (%).
 - Commands: `/relay/<n>?turn=on|off` or `/light/<n>?turn=on|off`; `/light/0?brightness=<1–100>`.
 
-### 7.3 Shelly Gen2+ (Plus, Pro, Gen3, Gen4)
+### 8.3 Shelly Gen2+ (Plus, Pro, Gen3, Gen4)
 
 - No authentication (digest auth is not implemented).
 - State: `GET /rpc/Shelly.GetStatus`.
   - Channels from `switch:<n>.output`; if there are no switches, from `light:<n>.output`.
-  - Brightness: first `brightness` found. Power: `apower` (W) per channel.
-  - Sensors: `temperature:<n>.tC` (°), `humidity:<n>.rh` (%).
+  - Brightness: first `brightness` found. `Power`: `apower` (W) per channel.
+  - Sensors: `temperature:<n>.tC` as `Temperature` (°), `humidity:<n>.rh` as `Humidity` (%).
 - Commands: `/rpc/Switch.Set?id=<n>&on=true|false` or `/rpc/Light.Set?id=<n>&on=…`; `/rpc/Light.Set?id=0&brightness=<0–100>`.
 
-## 8. Theme
+## 9. Theme
 
 - Source: `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize\AppsUseLightTheme` (0 = dark). Missing or unreadable → dark.
 - Live updates via `SystemEvents.UserPreferenceChanged` (General / Color).
@@ -186,19 +274,24 @@ Status line: `Hledám… done/total` while running, `Nalezeno X zařízení, př
 | Accent | `#F2A93B` | `#F2A93B` |
 | Danger | `#E5534B` | `#C6372D` |
 
-## 9. Configuration
+## 10. Configuration
 
-### 9.1 Location
+### 10.1 Location
 
-`%APPDATA%\TasmoPanel\devices.json`, independent of where the exe is.
+Folder `%APPDATA%\TasmoPanel`, independent of where the exe is:
 
-### 9.2 Format
+| File | Content |
+|---|---|
+| `devices.json` | Device list (10.2) |
+| `settings.json` | App preferences (10.4) |
+
+### 10.2 Device list format
 
 ```json
 [
   {
     "Id": "315e39d50520429ab2e8a331eb760090",
-    "Name": "tiskarna",
+    "Name": "printer",
     "Host": "192.168.2.192",
     "Kind": "Tasmota",
     "Room": "",
@@ -216,38 +309,53 @@ Status line: `Hledám… done/total` while running, `Nalezeno X zařízení, př
 | Room | string | Room name, empty = no room |
 | Password | string or null | Web interface password, plain text |
 
-### 9.3 Saving and recovery
+### 10.3 Saving and recovery
 
-- Saved after add, edit, remove and after a scan that added devices.
-- Written to `devices.json.tmp`, then moved over `devices.json`.
-- Save failure: message box *Nepodařilo se uložit seznam zařízení*.
-- Unreadable file at start-up: copied to `devices.json.bak`, the app starts with an empty list. The next save overwrites `devices.json`.
+- `devices.json` is saved after add, edit, remove and after a scan that added devices.
+- Files are written to `<name>.tmp`, then moved over the target.
+- Save failure: warning *Could not save the settings:* followed by the error.
+- Unreadable `devices.json` at start-up: copied to `devices.json.bak`, the app starts with an empty list. The next save overwrites `devices.json`.
 
-## 10. Error handling
+### 10.4 Preferences format
 
-- Device errors are shown on the card only (section 4); they never interrupt the user.
-- Unhandled UI exceptions show a message box *TasmoPanel – chyba* and the app keeps running.
+```json
+{
+  "Language": null
+}
+```
 
-## 11. Security
+| Field | Type | Description |
+|---|---|---|
+| Language | string or null | Language code chosen in *Settings → Language*; `null` = follow Windows |
+
+Missing or unreadable `settings.json` means defaults. It is written when the language is switched.
+
+## 11. Error handling
+
+- Device errors are shown on the card only (section 5); they never interrupt the user.
+- Unhandled UI exceptions show a message box titled *TasmoPanel – error* and the app keeps running.
+
+## 12. Security
 
 - All device traffic is unencrypted HTTP inside the LAN, as the device firmware offers it.
 - Tasmota passwords are sent in the URL query string; Shelly Gen1 passwords as HTTP Basic auth.
 - Passwords are stored in plain text in `devices.json` (protected only by the Windows user profile).
 - The app opens no listening ports and contacts nothing outside the configured device addresses.
 
-## 12. Known limitations
+## 13. Known limitations
 
 - Shelly Gen2+ devices with authentication enabled are not supported.
 - Colour control only for Tasmota RGB lights, and only from a fixed palette; no colour temperature.
 - Channels cannot be named individually.
-- Discovery checks port 80 only and treats every range item as at most a /16.
+- Discovery checks port 80 only and treats every range item as at most a /16. The default range is not updated when the PC joins another network while the app is running.
 - A periodic refresh that started before a command can briefly show the old state until the next refresh.
 
-## 13. Build
+## 14. Build
 
 Requires the .NET 8 SDK.
 
 ```
+dotnet test
 dotnet publish src/TasmoPanel/TasmoPanel.csproj -c Release -o publish
 ```
 
@@ -256,5 +364,5 @@ Produces `publish/TasmoPanel.exe` (win-x64, self-contained, single file, compres
 Development tools:
 
 - `dotnet run --project src/TasmoPanel` – run the app.
-- `tools/TasmoCli` – console tool sharing the models, drivers and discovery code: `scan [range]`, `state <host> [kind]`, `power <host> on|off [channel] [kind]`.
+- `tools/TasmoCli` – console tool sharing the models, drivers and discovery code: `scan [range]`, `state <host> [kind]`, `power <host> on|off [channel] [kind]`. Its output is untranslated.
 - `tools/make-icon.ps1` – regenerates `src/TasmoPanel/Assets/app.ico` (PowerShell 7).

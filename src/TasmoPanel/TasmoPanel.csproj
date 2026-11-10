@@ -13,7 +13,7 @@
     <Product>TasmoPanel</Product>
     <AssemblyTitle>TasmoPanel</AssemblyTitle>
     <Description>Local control of Tasmota and Shelly devices</Description>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
 
     <!-- Single self-contained .exe, no .NET runtime needed on the target PC. -->
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
@@ -28,6 +28,8 @@
   <ItemGroup>
     <!-- Window title bar icon (the .exe icon comes from ApplicationIcon). -->
     <Resource Include="Assets\app.ico" />
+    <!-- Language list and one dictionary per language, see Localization/L.cs. -->
+    <EmbeddedResource Include="Languages\*.json" LogicalName="TasmoPanel.Languages.%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

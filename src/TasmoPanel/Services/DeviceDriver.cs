@@ -98,8 +98,8 @@ public class TasmotaDriver : DeviceDriver
                 foreach (var field in sensor.Value.EnumerateObject())
                 {
                     if (!Units.TryGetValue(field.Name, out var unit) || field.Value.ValueKind != JsonValueKind.Number) continue;
-                    var label = sensor.Name == "ENERGY" ? field.Name : $"{sensor.Name} {field.Name}";
-                    state.Sensors.Add(new SensorValue(label, Num(field.Value) + unit));
+                    state.Sensors.Add(new SensorValue(field.Name, Num(field.Value) + unit,
+                        Source: sensor.Name == "ENERGY" ? null : sensor.Name));
                 }
             }
         }
@@ -144,11 +144,12 @@ public class ShellyGen1Driver : DeviceDriver
 
         if (root.TryGetProperty("meters", out var meters))
         {
-            int i = 0;
+            int i = 0, count = meters.GetArrayLength();
             foreach (var m in meters.EnumerateArray())
             {
+                i++;
                 if (m.TryGetProperty("power", out var p))
-                    state.Sensors.Add(new SensorValue(meters.GetArrayLength() > 1 ? $"Power {++i}" : "Power", Num(p) + " W"));
+                    state.Sensors.Add(new SensorValue("Power", Num(p) + " W", Index: count > 1 ? i : null));
             }
         }
         if (root.TryGetProperty("tmp", out var tmp) && tmp.TryGetProperty("tC", out var tc))

@@ -1,16 +1,17 @@
 <Window x:Class="TasmoPanel.Views.DeviceDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Zařízení" Width="400" SizeToContent="Height" ResizeMode="NoResize"
+        xmlns:loc="clr-namespace:TasmoPanel.Localization"
+        Title="TasmoPanel" Width="400" SizeToContent="Height" ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         Background="{DynamicResource PanelBrush}" Foreground="{DynamicResource TextBrush}" FontFamily="Segoe UI">
     <StackPanel Margin="20">
         <TextBlock x:Name="Heading" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,14"/>
 
-        <TextBlock Text="Název" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,0,0,4"/>
+        <TextBlock Text="{loc:T FieldName}" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,0,0,4"/>
         <TextBox x:Name="NameBox" Margin="0,0,0,12"/>
 
-        <TextBlock Text="IP adresa nebo hostname" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,0,0,4"/>
+        <TextBlock Text="{loc:T FieldHost}" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,0,0,4"/>
         <Grid Margin="0,0,0,12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
@@ -18,22 +19,22 @@
             </Grid.ColumnDefinitions>
             <TextBox x:Name="HostBox"/>
             <Button Grid.Column="1" Style="{StaticResource FlatButton}" Margin="6,0,0,0" Click="Detect_Click"
-                    ToolTip="Zjistit typ a název zařízení">Rozpoznat</Button>
+                    ToolTip="{loc:T DetectTip}" Content="{loc:T Detect}"/>
         </Grid>
 
-        <TextBlock Text="Typ" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,0,0,4"/>
+        <TextBlock Text="{loc:T FieldKind}" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,0,0,4"/>
         <ComboBox x:Name="KindBox" Margin="0,0,0,12" Padding="6,5"/>
 
-        <TextBlock Text="Místnost" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,0,0,4"/>
+        <TextBlock Text="{loc:T FieldRoom}" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,0,0,4"/>
         <ComboBox x:Name="RoomBox" IsEditable="True" Margin="0,0,0,12" Padding="6,5"/>
 
-        <TextBlock Text="Heslo webového rozhraní (nepovinné)" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,0,0,4"/>
+        <TextBlock Text="{loc:T FieldPassword}" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,0,0,4"/>
         <PasswordBox x:Name="PasswordBox" Margin="0,0,0,6"/>
         <TextBlock x:Name="Info" Foreground="{DynamicResource MutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"/>
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
-            <Button Style="{StaticResource FlatButton}" IsCancel="True" Margin="0,0,8,0" MinWidth="80">Zrušit</Button>
-            <Button Style="{StaticResource AccentButton}" IsDefault="True" Click="Ok_Click" MinWidth="80">Uložit</Button>
+            <Button Style="{StaticResource FlatButton}" IsCancel="True" Margin="0,0,8,0" MinWidth="80" Content="{loc:T Cancel}"/>
+            <Button Style="{StaticResource AccentButton}" IsDefault="True" Click="Ok_Click" MinWidth="80" Content="{loc:T Save}"/>
         </StackPanel>
     </StackPanel>
 </Window>

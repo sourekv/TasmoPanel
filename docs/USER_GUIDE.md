@@ -2,7 +2,7 @@
 
 TasmoPanel controls Tasmota and Shelly smart plugs, relays and lights on your home network directly from Windows. It talks to each device over the local network only: no cloud, no MQTT broker, no account.
 
-The user interface is in Czech. This guide quotes the Czech labels with an English explanation.
+This guide uses the labels of the English user interface. See section 9 for switching the language.
 
 ## 1. Getting started
 
@@ -10,39 +10,41 @@ The user interface is in Czech. This guide quotes the Czech labels with an Engli
 2. Optional: right-click the running app on the taskbar and choose *Pin to taskbar*.
 3. The first start of a newly copied exe can take a few seconds while Windows unpacks it.
 
-Your device list is stored separately from the exe (see section 8), so you can move or replace the exe without losing it.
+Your settings are stored separately from the exe (see section 10), so you can move or replace the exe without losing them.
 
 ## 2. Main window
 
 ```
 ┌─────────────────┬────────────────────────────────────────────────────────┐
-│ TasmoPanel      │ Všechna zařízení        [Vše zapnout] [Vše vypnout] ⟳  │
-│                 │ Rozsah IP: [10.0.0.0/24, 192.168.2.0/24] [Hledat] [Přidat ručně]
-│ MÍSTNOSTI       │ ┌────────────────┐ ┌────────────────┐                  │
-│ Všechna zař.    │ │ chodba     ✎ 🗑│ │ tiskarna   ✎ 🗑│                  │
-│ Kuchyň          │ │ 192.168.2.190  │ │ 192.168.2.192  │                  │
-│ Obývák          │ │   (⏻)          │ │   (⏻)          │                  │
+│ TasmoPanel      │ All devices                   [All on] [All off] ⟳ ⚙  │
+│                 │ IP range: [192.168.2.0/24      ] [Find devices] [Add manually]
+│ ROOMS           │ ┌────────────────┐ ┌────────────────┐                  │
+│ All devices     │ │ hallway    ✎ 🗑│ │ printer    ✎ 🗑│                  │
+│ Kitchen         │ │ 192.168.2.190  │ │ 192.168.2.192  │                  │
+│ Living room     │ │   (⏻)          │ │   (⏻)          │                  │
 │                 │ │ Power    24 W  │ │ Power     0 W  │                  │
-│ 2 zařízení,     │ └────────────────┘ └────────────────┘                  │
+│                 │ └────────────────┘ └────────────────┘                  │
+│ 2 devices,      │                                                        │
 │ 2 online        │                                                        │
 └─────────────────┴────────────────────────────────────────────────────────┘
 ```
 
 | Area | What it does |
 |---|---|
-| **MÍSTNOSTI** (Rooms) | Filters the cards. *Všechna zařízení* shows everything; *Bez místnosti* (No room) appears when some devices have no room. |
+| **ROOMS** | Filters the cards. *All devices* shows everything; *No room* appears when some devices have no room. |
 | Status line (bottom left) | Number of devices and how many are online, or scan progress. |
-| **Vše zapnout / Vše vypnout** | Switches every channel of every online device in the selected room on / off. |
-| ⟳ (Obnovit stav) | Reads the state of all devices now. The app also refreshes automatically every 5 seconds. |
-| **Rozsah IP** + **Hledat zařízení** | Network discovery (section 3). |
-| **Přidat ručně** | Add a device by IP address (section 4). |
+| **All on / All off** | Switches every channel of every online device in the selected room on / off. |
+| ⟳ (Refresh state) | Reads the state of all devices now. The app also refreshes automatically every 5 seconds. |
+| ⚙ (Settings) | Settings menu: *Language* (section 9). |
+| **IP range** + **Find devices** | Network discovery (section 3). |
+| **Add manually** | Add a device by IP address (section 4). |
 
 ## 3. Finding devices automatically
 
-1. Check the **Rozsah IP** (IP range) field. It is pre-filled with the networks your PC is connected to.
-2. Click **Hledat zařízení** (Find devices). The status line shows progress, for example `Hledám… 120/400`.
+1. Check the **IP range** field. It is pre-filled with the networks your PC is connected to.
+2. Click **Find devices**. The status line shows progress, for example `Scanning… 120/400`.
 3. Found Tasmota and Shelly devices are added as cards. Devices that are already in the list (same IP) are skipped.
-4. Click **Zastavit** (Stop) to cancel a running scan.
+4. Click **Stop** to cancel a running scan.
 
 A scan of one /24 network takes about 20 seconds. Discovery tries each address twice, because devices in Wi-Fi power-save mode can be slow to answer the first time.
 
@@ -55,28 +57,29 @@ Accepted range formats, separated by commas, semicolons or spaces:
 | Full range | `192.168.2.10-192.168.3.20` | All addresses in between (at most 65 536) |
 | Single address | `192.168.2.192` | Just that host |
 
-New devices get the room that is selected in the sidebar (none when *Všechna zařízení* is selected).
+New devices get the room that is selected in the sidebar (none when *All devices* or *No room* is selected). A password protected Tasmota device is added with the name `Tasmota <IP> 🔒`; edit it and enter the password (section 7).
 
 If a device is not found:
 
 - Make sure it is connected to your Wi-Fi. A new Tasmota device broadcasts its own `tasmota-XXXX` network (configure it at `192.168.4.1`); a new Shelly broadcasts `shelly…` (configure it at `192.168.33.1`).
+- Make sure your PC itself is connected to that network. The pre-filled range only contains networks the PC is connected to right now.
 - Make sure the device is in a network your PC can reach (not a guest or isolated IoT Wi-Fi).
 - Add it manually by IP (section 4).
 
 ## 4. Adding or editing a device
 
-Click **Přidat ručně** (Add manually), or the ✎ icon on a card to edit it.
+Click **Add manually**, or the ✎ (Edit) icon on a card.
 
 | Field | Description |
 |---|---|
-| **Název** (Name) | Any name you like. Empty = the IP address. |
-| **IP adresa nebo hostname** | Address of the device, e.g. `192.168.2.192`. Required. |
-| **Rozpoznat** (Detect) | Asks the device what it is and fills in *Typ* and, if empty, *Název*. |
-| **Typ** (Type) | `Tasmota`, `ShellyGen1` or `ShellyGen2` (Gen2, Plus, Pro and newer). |
-| **Místnost** (Room) | Pick an existing room or type a new one. Empty = no room. |
-| **Heslo webového rozhraní** | Only if the device's web interface is password protected (section 7). |
+| **Name** | Any name you like. Empty = the IP address. |
+| **IP address or hostname** | Address of the device, e.g. `192.168.2.192`. Required. |
+| **Detect** | Asks the device what it is and fills in *Type* and, if empty, *Name*. |
+| **Type** | `Tasmota`, `ShellyGen1` or `ShellyGen2` (Gen2, Plus, Pro and newer). |
+| **Room** | Pick an existing room or type a new one. Empty = no room. |
+| **Web interface password (optional)** | Only if the device's web interface is password protected (section 7). |
 
-Click **Uložit** (Save) or **Zrušit** (Cancel). To delete a device, click 🗑 on its card and confirm. This only removes it from TasmoPanel; the device itself is not changed.
+Click **Save** or **Cancel**. To delete a device, click 🗑 (Remove) on its card and confirm. This only removes it from TasmoPanel; the device itself is not changed.
 
 ## 5. Controlling devices
 
@@ -86,15 +89,15 @@ Each card shows:
 - **Power button** for each relay channel. Orange = on, grey = off. Devices with several relays show one button per channel, numbered below. Click to toggle.
 - **Brightness slider** for dimmable lights. The value is sent once you stop moving the slider.
 - **Colour swatches** for RGB lights (Tasmota only).
-- **Sensor and energy values**: temperature, humidity, pressure, illuminance, CO₂, power (W), voltage (V), current (A), energy today and total (kWh).
+- **Sensor and energy values**: temperature, humidity, dew point, pressure, illuminance, CO₂, power (W), voltage (V), current (A), energy today and total (kWh). Labels are translated; sensor names reported by the device (e.g. `DS18B20`) are shown as they are.
 
-A card with any channel switched on has an orange outline. A device that does not respond is dimmed and shows the reason, for example *Zařízení neodpovídá* (Device not responding).
+A card with any channel switched on has an orange outline. A device that does not respond is dimmed and shows the reason, for example *Device not responding*.
 
 ## 6. Rooms
 
-Rooms are just a text field on each device. Typing a new room name in the device dialog creates the room; a room disappears when no device uses it. Room names are not case sensitive.
+Rooms are just a text field on each device. Typing a new room name in the device dialog creates the room; a room disappears when no device uses it. Room names are not case sensitive and are not translated.
 
-Select a room in the sidebar to see only its devices, and use **Vše zapnout / Vše vypnout** to switch the whole room at once.
+Select a room in the sidebar to see only its devices, and use **All on / All off** to switch the whole room at once.
 
 ## 7. Password protected devices
 
@@ -102,32 +105,46 @@ Select a room in the sidebar to see only its devices, and use **Vše zapnout / V
 - **Shelly Gen1**: enter the password of the restricted login; the user name must be `admin`.
 - **Shelly Gen2 and newer**: password protection is **not supported** yet. Turn authentication off on the device, or leave it unprotected on a trusted network.
 
-The password is stored in plain text in the device list file (section 8).
+A wrong or missing password shows *Wrong or missing password (HTTP 401)* on the card. The password is stored in plain text in the device list file (section 10).
 
-## 8. Where settings are stored
-
-All settings are in one file:
-
-```
-%APPDATA%\TasmoPanel\devices.json
-```
-
-(typically `C:\Users\<you>\AppData\Roaming\TasmoPanel\devices.json`).
-
-It contains only what you configured: name, IP, type, room and password of each device. Live state (on/off, power readings) is always read from the devices and never stored.
-
-To move TasmoPanel to another PC, copy the exe and this file. If the file becomes unreadable, the app starts with an empty list and keeps a copy as `devices.json.bak`. Restore it before adding devices again, because the next save overwrites `devices.json`.
-
-## 9. Light and dark theme
+## 8. Light and dark theme
 
 TasmoPanel follows the Windows app theme (*Settings → Personalization → Colors → Choose your app mode*), including the title bar, and switches as soon as you change it.
 
-## 10. Troubleshooting
+## 9. Language
+
+The user interface is available in **Czech** and **English**. Click ⚙ (Settings) in the top right corner and open *Language*. The selected option has a check mark; choosing another one switches the language immediately, without a restart:
+
+| Option | Effect |
+|---|---|
+| **Same as Windows** (default) | Uses the Windows display language if it is Czech or English, otherwise English. |
+| **Čeština** | Always Czech. |
+| **English** | Always English. |
+
+The choice is remembered (section 10). Language names are always shown in their own language, so you can find yours even if the interface is in a language you don't read. In the Czech interface the menu is *Nastavení → Jazyk*.
+
+Not translated: device names and room names (they are yours), sensor names reported by the device, and the *Yes / No* buttons of confirmation boxes, which follow the Windows language.
+
+## 10. Where settings are stored
+
+All settings are in the folder `%APPDATA%\TasmoPanel` (typically `C:\Users\<you>\AppData\Roaming\TasmoPanel`):
+
+| File | Content |
+|---|---|
+| `devices.json` | Your devices: name, IP, type, room and password of each device |
+| `settings.json` | App preferences: the chosen language. Missing = defaults |
+
+Live state (on/off, power readings) is always read from the devices and never stored.
+
+To move TasmoPanel to another PC, copy the exe and this folder. If `devices.json` becomes unreadable, the app starts with an empty list and keeps a copy as `devices.json.bak`. Restore it before adding devices again, because the next save overwrites `devices.json`.
+
+## 11. Troubleshooting
 
 | Problem | What to do |
 |---|---|
-| Scan finds nothing | Check the IP range; check that the device is on the same network; add it manually. |
-| Card says *Zařízení neodpovídá* | The device is off, out of Wi-Fi range or has a new IP. Check the IP in your router and edit the device. |
-| Card shows an HTTP error such as 401 | Wrong or missing password (section 7). |
+| Scan finds nothing | Check the IP range; check that the PC and the device are on the same network; add the device manually. |
+| A network is missing from the IP range | The PC is not connected to it at the moment (e.g. Wi-Fi off). Connect, restart the app or type the range yourself. |
+| Card says *Device not responding* | The device is off, out of Wi-Fi range or has a new IP. Check the IP in your router and edit the device. |
+| Card says *Wrong or missing password (HTTP 401)* | Enter the correct password (section 7). |
 | Switching works but the button jumps back for a few seconds | A refresh that started before the click finished afterwards. The next refresh (≤ 5 s) shows the right state. |
 | Devices disappeared | Check that `%APPDATA%\TasmoPanel\devices.json` exists and that you are logged in as the same Windows user. |

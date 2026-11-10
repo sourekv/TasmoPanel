@@ -28,4 +28,13 @@ public class DeviceState
     public List<SensorValue> Sensors { get; } = new();
 }
 
-public record SensorValue(string Label, string Value);
+/// <summary>
+/// One reading. <paramref name="Field"/> is the device's field name (e.g. "Temperature", used as the
+/// translation key), <paramref name="Source"/> an optional sensor name shown before it (e.g. "DS18B20"),
+/// <paramref name="Index"/> an optional channel number shown after it.
+/// </summary>
+public record SensorValue(string Field, string Value, string? Source = null, int? Index = null)
+{
+    /// <summary>Untranslated label, used by the console tool.</summary>
+    public string Label => string.Join(" ", new[] { Source, Field, Index?.ToString() }.Where(s => !string.IsNullOrEmpty(s)));
+}
