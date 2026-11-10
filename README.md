@@ -9,12 +9,11 @@ Documentation:
 - [Roadmap](docs/ROADMAP.md) – planned and postponed features
 
 ## Features
-- Network discovery (automatically in the local /24 networks, or a custom range: `192.168.1.0/24`, `192.168.2.10-60`, single IPs)
-- Manual add by IP with automatic device type detection
+- *Add devices* window: network discovery (the local /24 networks or a custom range: `192.168.1.0/24`, `192.168.2.10-60`, single IPs) with a choice of which found devices to add and to which room; manual add by IP with automatic device type detection
 - On/off (including multi-channel relays), dimming, RGB light colours
 - Sensors (temperature, humidity, pressure…) and energy metering (W, V, A, kWh)
 - Device detail window (Tasmota): energy details with counter resets, timers (add, edit, delete, sunrise/sunset), device time, power-on state, location, restart, firmware / network / Wi-Fi information
-- Rooms with bulk "all on / all off"
+- Rooms: add, rename and delete them in the sidebar, move devices between rooms from the card
 - Custom device names, optional web interface password
 - State refreshes every 5 s
 - Light, dark or same-as-Windows theme in *Settings → Theme* (default: same as Windows), including the title bar

@@ -15,14 +15,17 @@ public enum RoomKind { All, Named, None }
 /// <summary>Entry of the room list. The two special entries are translated; named rooms are shown as typed.</summary>
 public class RoomItem : ObservableObject
 {
-    public RoomItem(RoomKind kind, string name = "")
+    public RoomItem(RoomKind kind, string name = "", Action<RoomItem>? rename = null, Action<RoomItem>? delete = null)
     {
         Kind = kind;
         Name = name;
+        RenameCommand = new RelayCommand(_ => rename?.Invoke(this), _ => rename != null);
+        DeleteCommand = new RelayCommand(_ => delete?.Invoke(this), _ => delete != null);
     }
 
     public RoomKind Kind { get; }
     public string Name { get; }
+    public bool IsNamed => Kind == RoomKind.Named;
 
     public string Display => Kind switch
     {
@@ -30,6 +33,10 @@ public class RoomItem : ObservableObject
         RoomKind.None => L.RoomNone,
         _ => Name,
     };
+
+    /// <summary>Own commands, because the context menu of a list item cannot reach the window's DataContext.</summary>
+    public ICommand RenameCommand { get; }
+    public ICommand DeleteCommand { get; }
 
     public bool SameAs(RoomItem? other) => other != null && other.Kind == Kind &&
         string.Equals(other.Name, Name, StringComparison.CurrentCultureIgnoreCase);
@@ -64,22 +71,26 @@ public class MainViewModel : ObservableObject
 {
     private readonly DispatcherTimer _poll = new() { Interval = TimeSpan.FromSeconds(5) };
     private readonly AppSettings _settings;
+    private readonly List<string> _roomNames;
     private RoomItem _selectedRoom = new(RoomKind.All);
-    private string _scanRange;
     private Func<string> _status = () => "";
-    private bool _isScanning;
-    private CancellationTokenSource? _scanCts;
 
     public MainViewModel(AppSettings settings)
     {
         _settings = settings;
         foreach (var cfg in DeviceStore.Load()) Devices.Add(new DeviceViewModel(cfg));
+        _roomNames = RoomBook.Merge(settings.Rooms, Devices.Select(d => d.Config));
+        if (!settings.Rooms.SequenceEqual(_roomNames))
+        {
+            // Rooms of older versions existed only on devices; store them so they survive an empty room.
+            settings.Rooms = _roomNames.ToList();
+            SaveSettings();
+        }
 
         View = CollectionViewSource.GetDefaultView(Devices);
         View.Filter = o => o is DeviceViewModel d && MatchesRoom(d);
         View.SortDescriptions.Add(new SortDescription(nameof(DeviceViewModel.Name), ListSortDirection.Ascending));
 
-        _scanRange = string.Join(", ", Discovery.LocalRanges());
         RebuildRooms();
 
         // Language names are always shown in their own language; only "Same as Windows" is translated.
@@ -90,16 +101,17 @@ public class MainViewModel : ObservableObject
         ThemeOptions.Add(new MenuOption(ThemeManager.DarkCode, () => L.ThemeDark, SetTheme));
         MarkSelected();
 
-        ScanCommand = new RelayCommand(_ => ToggleScanAsync());
-        AddCommand = new RelayCommand(_ => AddDevice());
+        AddDevicesCommand = new RelayCommand(_ => ShowAddDevices?.Invoke());
         EditCommand = new RelayCommand(p => EditDevice(p as DeviceViewModel));
         RemoveCommand = new RelayCommand(p => RemoveDevice(p as DeviceViewModel));
         DetailsCommand = new RelayCommand(p => { if (p is DeviceViewModel d) ShowDetails?.Invoke(d); });
         RefreshCommand = new RelayCommand(_ => RefreshAllAsync());
-        RoomOnCommand = new RelayCommand(_ => SetRoomAsync(true));
-        RoomOffCommand = new RelayCommand(_ => SetRoomAsync(false));
+        AddRoomCommand = new RelayCommand(_ => AddRoom());
+        RenameRoomCommand = new RelayCommand(_ => RenameRoom(SelectedRoom), _ => SelectedRoom.IsNamed);
+        DeleteRoomCommand = new RelayCommand(_ => DeleteRoom(SelectedRoom), _ => SelectedRoom.IsNamed);
 
         L.LanguageChanged += OnLanguageChanged;
+        Devices.CollectionChanged += (_, _) => OnPropertyChanged(nameof(IsRoomEmpty));
 
         _poll.Tick += async (_, _) => await RefreshAllAsync();
         _poll.Start();
@@ -113,11 +125,23 @@ public class MainViewModel : ObservableObject
     /// <summary>Opens the detail window of a device. Set by the view.</summary>
     public Action<DeviceViewModel>? ShowDetails { get; set; }
 
+    /// <summary>Opens the Add devices window. Set by the view.</summary>
+    public Action? ShowAddDevices { get; set; }
+
+    /// <summary>Asks for a room name: (title, initial text, validation returning an error or null) → name or null. Set by the view.</summary>
+    public Func<string, string, Func<string, string?>, string?>? AskRoomName { get; set; }
+
+    /// <summary>Yes/No question. Set by the view.</summary>
+    public Func<string, bool>? Confirm { get; set; }
+
     public ObservableCollection<DeviceViewModel> Devices { get; } = new();
     public ICollectionView View { get; }
     public ObservableCollection<RoomItem> Rooms { get; } = new();
     public ObservableCollection<MenuOption> LanguageOptions { get; } = new();
     public ObservableCollection<MenuOption> ThemeOptions { get; } = new();
+
+    /// <summary>Named rooms, sorted.</summary>
+    public IReadOnlyList<string> RoomNames => _roomNames;
 
     public RoomItem SelectedRoom
     {
@@ -128,31 +152,43 @@ public class MainViewModel : ObservableObject
             if (value == null || !Set(ref _selectedRoom, value)) return;
             View.Refresh();
             OnPropertyChanged(nameof(RoomTitle));
+            OnPropertyChanged(nameof(IsRoomEmpty));
         }
     }
 
     public string RoomTitle => SelectedRoom.Display;
-    public string ScanRange { get => _scanRange; set => Set(ref _scanRange, value); }
+
+    /// <summary>Room for a new device: the selected named room, otherwise none.</summary>
+    public string DefaultRoom => SelectedRoom.Kind == RoomKind.Named ? SelectedRoom.Name : "";
+
+    /// <summary>IP range shown in the Add devices window: the last one used, or the PC's own networks.</summary>
+    public string ScanRange
+    {
+        get => string.IsNullOrWhiteSpace(_settings.ScanRange) ? string.Join(", ", Discovery.LocalRanges()) : _settings.ScanRange!;
+        set
+        {
+            if (_settings.ScanRange == value) return;
+            _settings.ScanRange = value;
+            SaveSettings();
+        }
+    }
 
     /// <summary>Status line. Stored as a function so it can be re-rendered after a language change.</summary>
     public string Status => _status();
 
-    public bool IsScanning
-    {
-        get => _isScanning;
-        private set { if (Set(ref _isScanning, value)) OnPropertyChanged(nameof(ScanButtonText)); }
-    }
-    public string ScanButtonText => IsScanning ? L.ScanStop : L.Scan;
     public bool IsEmpty => Devices.Count == 0;
 
-    public ICommand ScanCommand { get; }
-    public ICommand AddCommand { get; }
+    /// <summary>There are devices, but none in the selected room.</summary>
+    public bool IsRoomEmpty => Devices.Count > 0 && !Devices.Any(MatchesRoom);
+
+    public ICommand AddDevicesCommand { get; }
     public ICommand EditCommand { get; }
     public ICommand RemoveCommand { get; }
     public ICommand DetailsCommand { get; }
     public ICommand RefreshCommand { get; }
-    public ICommand RoomOnCommand { get; }
-    public ICommand RoomOffCommand { get; }
+    public ICommand AddRoomCommand { get; }
+    public ICommand RenameRoomCommand { get; }
+    public ICommand DeleteRoomCommand { get; }
 
     private void SetStatus(Func<string> status)
     {
@@ -160,33 +196,96 @@ public class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(Status));
     }
 
-    private string NewDeviceRoom => SelectedRoom.Kind == RoomKind.Named ? SelectedRoom.Name : "";
-
     private bool MatchesRoom(DeviceViewModel d) => SelectedRoom.Kind switch
     {
         RoomKind.All => true,
         RoomKind.None => string.IsNullOrWhiteSpace(d.Room),
-        _ => string.Equals(d.Room.Trim(), SelectedRoom.Name, StringComparison.CurrentCultureIgnoreCase),
+        _ => RoomBook.Comparer.Equals(d.Room.Trim(), SelectedRoom.Name),
     };
 
-    private IEnumerable<string> NamedRooms() => Devices.Select(d => d.Room.Trim())
-        .Where(r => r.Length > 0)
-        .Distinct(StringComparer.CurrentCultureIgnoreCase)
-        .OrderBy(r => r, StringComparer.CurrentCulture);
-
-    private void RebuildRooms()
+    private void RebuildRooms(RoomItem? select = null)
     {
-        var selected = SelectedRoom;
+        var selected = select ?? SelectedRoom;
         Rooms.Clear();
         Rooms.Add(new RoomItem(RoomKind.All));
-        foreach (var r in NamedRooms()) Rooms.Add(new RoomItem(RoomKind.Named, r));
-        if (Devices.Any(d => string.IsNullOrWhiteSpace(d.Room)) && Rooms.Count > 1) Rooms.Add(new RoomItem(RoomKind.None));
+        foreach (var r in _roomNames) Rooms.Add(new RoomItem(RoomKind.Named, r, RenameRoom, DeleteRoom));
+        if (Devices.Any(d => string.IsNullOrWhiteSpace(d.Room)) && _roomNames.Count > 0) Rooms.Add(new RoomItem(RoomKind.None));
         _selectedRoom = Rooms.FirstOrDefault(r => r.SameAs(selected)) ?? Rooms[0];
         View.Refresh();
         OnPropertyChanged(nameof(SelectedRoom));
         OnPropertyChanged(nameof(RoomTitle));
         OnPropertyChanged(nameof(IsEmpty));
+        OnPropertyChanged(nameof(IsRoomEmpty));
+        CommandManager.InvalidateRequerySuggested();
     }
+
+    // ------------------------------------------------------------ rooms
+
+    /// <summary>Adds a room typed in a device dialog if it is new. Returns true when the list changed.</summary>
+    private bool EnsureRoom(string room)
+    {
+        room = room.Trim();
+        if (room.Length == 0 || _roomNames.Contains(room, RoomBook.Comparer)) return false;
+        _roomNames.Add(room);
+        SortRooms();
+        return true;
+    }
+
+    private void SortRooms()
+    {
+        _roomNames.Sort(StringComparer.CurrentCulture);
+        _settings.Rooms = _roomNames.ToList();
+        SaveSettings();
+    }
+
+    /// <summary>Asks for a new room name and adds the room. Returns the name, or null when cancelled.</summary>
+    public string? AddRoom(bool select = true)
+    {
+        var name = AskRoomName?.Invoke(L.AddRoom, "", n => RoomBook.Validate(n, _roomNames))?.Trim();
+        if (name == null) return null;
+        _roomNames.Add(name);
+        SortRooms();
+        RebuildRooms(select ? new RoomItem(RoomKind.Named, name) : null);
+        return name;
+    }
+
+    private void RenameRoom(RoomItem room)
+    {
+        if (!room.IsNamed) return;
+        var name = AskRoomName?.Invoke(L.RenameRoom, room.Name, n => RoomBook.Validate(n, _roomNames, room.Name))?.Trim();
+        if (name == null || name == room.Name) return;
+        _roomNames.RemoveAll(r => RoomBook.Comparer.Equals(r, room.Name));
+        _roomNames.Add(name);
+        SortRooms();
+        if (RoomBook.Move(Devices.Select(d => d.Config), room.Name, name) > 0) Save();
+        foreach (var d in Devices) d.RoomChanged();
+        RebuildRooms(room.SameAs(SelectedRoom) ? new RoomItem(RoomKind.Named, name) : null);
+    }
+
+    private void DeleteRoom(RoomItem room)
+    {
+        if (!room.IsNamed) return;
+        int count = Devices.Count(d => RoomBook.Comparer.Equals(d.Room.Trim(), room.Name));
+        var question = count == 0 ? L.ConfirmDeleteEmptyRoom(room.Name) : L.ConfirmDeleteRoom(room.Name, count);
+        if (Confirm?.Invoke(question) != true) return;
+        _roomNames.RemoveAll(r => RoomBook.Comparer.Equals(r, room.Name));
+        SortRooms();
+        if (RoomBook.Move(Devices.Select(d => d.Config), room.Name, "") > 0) Save();
+        foreach (var d in Devices) d.RoomChanged();
+        RebuildRooms(room.SameAs(SelectedRoom) ? new RoomItem(RoomKind.All) : null);
+    }
+
+    /// <summary>Moves one device to a room ("" = no room).</summary>
+    public void MoveToRoom(DeviceViewModel device, string room)
+    {
+        if (RoomBook.Comparer.Equals(device.Room.Trim(), room)) return;
+        device.Config.Room = room;
+        device.RoomChanged();
+        Save();
+        RebuildRooms();
+    }
+
+    // ------------------------------------------------------------ settings
 
     private void SetLanguage(MenuOption option)
     {
@@ -222,12 +321,13 @@ public class MainViewModel : ObservableObject
         foreach (var o in LanguageOptions.Concat(ThemeOptions)) o.LanguageChanged();
         foreach (var d in Devices) d.LanguageChanged();
         OnPropertyChanged(nameof(RoomTitle));
-        OnPropertyChanged(nameof(ScanButtonText));
         OnPropertyChanged(nameof(Status));
     }
 
     private static void ShowError(string message) =>
         MessageBox.Show(message, L.ErrorCaption, MessageBoxButton.OK, MessageBoxImage.Warning);
+
+    // ------------------------------------------------------------ devices
 
     private void Save()
     {
@@ -237,7 +337,6 @@ public class MainViewModel : ObservableObject
 
     private void UpdateStatus()
     {
-        if (IsScanning) return;
         SetStatus(() => Devices.Count == 0
             ? L.StatusNoDevices
             : L.StatusDevices(Devices.Count, Devices.Count(d => d.IsOnline)));
@@ -249,28 +348,52 @@ public class MainViewModel : ObservableObject
         UpdateStatus();
     }
 
-    private async Task SetRoomAsync(bool on)
-    {
-        var targets = Devices.Where(MatchesRoom).ToList();
-        await Task.WhenAll(targets.Select(d => d.SetAllAsync(on)));
-    }
+    /// <summary>True when a device with this host is already in the list.</summary>
+    public bool IsKnownHost(string host) =>
+        Devices.Any(d => string.Equals(d.Config.Host, host, StringComparison.OrdinalIgnoreCase));
 
-    private void AddDevice()
+    /// <summary>Adds devices found by a scan; hosts already in the list are skipped. Returns how many were added.</summary>
+    public int AddDevices(IEnumerable<DeviceConfig> configs, string room)
     {
-        var cfg = new DeviceConfig { Room = NewDeviceRoom };
-        if (ShowDeviceDialog?.Invoke(cfg, NamedRooms()) != true) return;
-        var vm = new DeviceViewModel(cfg);
-        Devices.Add(vm);
+        int added = 0;
+        foreach (var cfg in configs)
+        {
+            if (IsKnownHost(cfg.Host)) continue;
+            cfg.Room = room;
+            var vm = new DeviceViewModel(cfg);
+            Devices.Add(vm);
+            _ = vm.RefreshAsync();
+            added++;
+        }
+        if (added == 0) return 0;
+        EnsureRoom(room);
         RebuildRooms();
         Save();
+        UpdateStatus();
+        return added;
+    }
+
+    /// <summary>Opens the device dialog for a new device. Returns the added device's config, or null.</summary>
+    public DeviceConfig? AddDeviceManually(string room)
+    {
+        var cfg = new DeviceConfig { Room = room };
+        if (ShowDeviceDialog?.Invoke(cfg, _roomNames) != true) return null;
+        var vm = new DeviceViewModel(cfg);
+        Devices.Add(vm);
+        EnsureRoom(cfg.Room);
+        RebuildRooms();
+        Save();
+        UpdateStatus();
         _ = vm.RefreshAsync();
+        return cfg;
     }
 
     private void EditDevice(DeviceViewModel? vm)
     {
         if (vm == null) return;
-        if (ShowDeviceDialog?.Invoke(vm.Config, NamedRooms()) != true) return;
+        if (ShowDeviceDialog?.Invoke(vm.Config, _roomNames) != true) return;
         vm.ConfigChanged();
+        EnsureRoom(vm.Config.Room);
         RebuildRooms();
         Save();
     }
@@ -278,61 +401,10 @@ public class MainViewModel : ObservableObject
     private void RemoveDevice(DeviceViewModel? vm)
     {
         if (vm == null) return;
-        if (MessageBox.Show(L.ConfirmRemove(vm.Name), "TasmoPanel",
-                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        if (Confirm?.Invoke(L.ConfirmRemove(vm.Name)) != true) return;
         Devices.Remove(vm);
         RebuildRooms();
         Save();
         UpdateStatus();
-    }
-
-    private async Task ToggleScanAsync()
-    {
-        if (IsScanning)
-        {
-            _scanCts?.Cancel();
-            return;
-        }
-
-        List<System.Net.IPAddress> hosts;
-        try { hosts = Discovery.ParseRanges(ScanRange); }
-        catch (RangeFormatException ex)
-        {
-            ShowError(ex.PrefixOutOfRange ? L.RangePrefix(ex.Item) : L.RangeInvalid(ex.Item));
-            return;
-        }
-        if (hosts.Count == 0) { ShowError(L.RangeEmpty); return; }
-
-        IsScanning = true;
-        _scanCts = new CancellationTokenSource();
-        var progress = new Progress<(int done, int total)>(p => SetStatus(() => L.StatusScanning(p.done, p.total)));
-        try
-        {
-            var found = await Discovery.ScanAsync(hosts, progress, _scanCts.Token);
-            int added = 0;
-            foreach (var cfg in found)
-            {
-                if (Devices.Any(d => d.Config.Host == cfg.Host)) continue;
-                cfg.Room = NewDeviceRoom;
-                var vm = new DeviceViewModel(cfg);
-                Devices.Add(vm);
-                _ = vm.RefreshAsync();
-                added++;
-            }
-            if (added > 0) { RebuildRooms(); Save(); }
-            IsScanning = false;
-            SetStatus(() => L.StatusScanDone(found.Count, added));
-        }
-        catch (OperationCanceledException)
-        {
-            IsScanning = false;
-            SetStatus(() => L.StatusScanStopped);
-        }
-        finally
-        {
-            IsScanning = false;
-            _scanCts.Dispose();
-            _scanCts = null;
-        }
     }
 }

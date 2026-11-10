@@ -16,14 +16,15 @@ Your settings are stored separately from the exe (see section 11), so you can mo
 
 ```
 ┌─────────────────┬────────────────────────────────────────────────────────┐
-│ TasmoPanel      │ All devices                   [All on] [All off] ⟳ ⚙  │
-│                 │ IP range: [192.168.2.0/24      ] [Find devices] [Add manually]
-│ ROOMS           │ ┌────────────────┐ ┌────────────────┐                  │
-│ All devices     │ │ hallway  ⓘ ✎ 🗑│ │ printer  ⓘ ✎ 🗑│                  │
-│ Kitchen         │ │ 192.168.2.190  │ │ 192.168.2.192  │                  │
-│ Living room     │ │   (⏻)          │ │   (⏻)          │                  │
-│                 │ │ Power    24 W  │ │ Power     0 W  │                  │
-│                 │ └────────────────┘ └────────────────┘                  │
+│ TasmoPanel      │ Kitchen ✎ 🗑                                     + ⟳ ⚙  │
+│                 │                                                        │
+│ ROOMS           │ ┌──────────────────┐ ┌──────────────────┐              │
+│ All devices     │ │ hallway ⓘ 📁 ✎ 🗑 │ │ printer ⓘ 📁 ✎ 🗑 │              │
+│ Kitchen         │ │ 192.168.2.190    │ │ 192.168.2.192    │              │
+│ Living room     │ │   (⏻)            │ │   (⏻)            │              │
+│                 │ │ Power    24 W    │ │ Power     0 W    │              │
+│                 │ └──────────────────┘ └──────────────────┘              │
+│ + Add room      │                                                        │
 │ 2 devices,      │                                                        │
 │ 2 online        │                                                        │
 └─────────────────┴────────────────────────────────────────────────────────┘
@@ -31,20 +32,24 @@ Your settings are stored separately from the exe (see section 11), so you can mo
 
 | Area | What it does |
 |---|---|
-| **ROOMS** | Filters the cards. *All devices* shows everything; *No room* appears when some devices have no room. |
-| Status line (bottom left) | Number of devices and how many are online, or scan progress. |
-| **All on / All off** | Switches every channel of every online device in the selected room on / off. |
+| **ROOMS** | Filters the cards. *All devices* shows everything; *No room* appears when some devices have no room. Right-click a room to rename or delete it (section 7). |
+| **+ Add room** | Creates a new, empty room (section 7). |
+| Status line (bottom left) | Number of devices and how many are online. |
+| ✎ 🗑 next to the room name | Rename or delete the selected room; shown only for your own rooms. |
+| + (Add devices) | Opens the *Add devices* window: find devices on the network or add one manually (sections 3 and 4). |
 | ⟳ (Refresh state) | Reads the state of all devices now. The app also refreshes automatically every 5 seconds. |
-| ⚙ (Settings) | Settings menu: *Language* (section 10) and *Theme* (section 9). |
-| **IP range** + **Find devices** | Network discovery (section 3). |
-| **Add manually** | Add a device by IP address (section 4). |
+| ⚙ (Settings) | Settings menu: *Add devices…*, *Add room…*, *Language* (section 10) and *Theme* (section 9). |
+
+The main window deliberately has no "switch everything on/off" button: devices are switched one at a time, so a single click can never turn off a whole room or the whole house.
 
 ## 3. Finding devices automatically
 
-1. Check the **IP range** field. It is pre-filled with the networks your PC is connected to.
-2. Click **Find devices**. The status line shows progress, for example `Scanning… 120/400`.
-3. Found Tasmota and Shelly devices are added as cards. Devices that are already in the list (same IP) are skipped.
-4. Click **Stop** to cancel a running scan.
+1. Click **+** (Add devices) in the top right corner, or *⚙ → Add devices…*. When the list is empty, the main window also shows an **Add devices…** button.
+2. Check the **IP range** field. The first time it is pre-filled with the networks your PC is connected to; later it shows the range you used last.
+3. Click **Find devices**. Progress is shown below the range, for example `Scanning… 120/400`. Click **Stop** to cancel.
+4. The found Tasmota and Shelly devices are listed under **FOUND DEVICES**. New devices are ticked; devices that are already in your list (same IP) are greyed out and marked *already in the list*.
+5. Untick devices you do not want, choose the room in **Add to room** and click **Add selected (n)**. You can then tick other devices, choose another room and add again.
+6. Click **Close** when you are done.
 
 A scan of one /24 network takes about 20 seconds. Discovery tries each address twice, because devices in Wi-Fi power-save mode can be slow to answer the first time.
 
@@ -57,7 +62,7 @@ Accepted range formats, separated by commas, semicolons or spaces:
 | Full range | `192.168.2.10-192.168.3.20` | All addresses in between (at most 65 536) |
 | Single address | `192.168.2.192` | Just that host |
 
-New devices get the room that is selected in the sidebar (none when *All devices* or *No room* is selected). A password protected Tasmota device is added with the name `Tasmota <IP> 🔒`; edit it and enter the password (section 8).
+*Add to room* is pre-set to the room selected in the main window (*No room* when *All devices* or *No room* is selected). A password protected Tasmota device is added with the name `Tasmota <IP> 🔒`; edit it and enter the password (section 8).
 
 If a device is not found:
 
@@ -68,7 +73,7 @@ If a device is not found:
 
 ## 4. Adding or editing a device
 
-Click **Add manually**, or the ✎ (Edit) icon on a card.
+To add a device by its address, click **Add manually…** in the *Add devices* window. To change a device, click the ✎ (Edit) icon on its card.
 
 | Field | Description |
 |---|---|
@@ -76,7 +81,7 @@ Click **Add manually**, or the ✎ (Edit) icon on a card.
 | **IP address or hostname** | Address of the device, e.g. `192.168.2.192`. Required. |
 | **Detect** | Asks the device what it is and fills in *Type* and, if empty, *Name*. |
 | **Type** | `Tasmota`, `ShellyGen1` or `ShellyGen2` (Gen2, Plus, Pro and newer). |
-| **Room** | Pick an existing room or type a new one. Empty = no room. |
+| **Room** | Pick an existing room or type a new one (it is created). Empty = no room. |
 | **Web interface password (optional)** | Only if the device's web interface is password protected (section 8). |
 
 Click **Save** or **Cancel**. To delete a device, click 🗑 (Remove) on its card and confirm. This only removes it from TasmoPanel; the device itself is not changed.
@@ -87,6 +92,7 @@ Each card shows:
 
 - **Name** and `IP · type`.
 - **ⓘ Details** opens the detail window (section 6).
+- **📁 Move to room** shows a menu of all rooms and *No room*; the current one is ticked. *Add room…* at the bottom creates a new room and moves the device into it.
 - **Power button** for each relay channel. Orange = on, grey = off. Devices with several relays show one button per channel, numbered below. Click to toggle.
 - **Brightness slider** for dimmable lights. The value is sent once you stop moving the slider.
 - **Colour swatches** for RGB lights (Tasmota only).
@@ -141,9 +147,14 @@ Every change is sent to the device immediately and the window then reloads the d
 
 ## 7. Rooms
 
-Rooms are just a text field on each device. Typing a new room name in the device dialog creates the room; a room disappears when no device uses it. Room names are not case sensitive and are not translated.
+Select a room in the sidebar to see only its devices.
 
-Select a room in the sidebar to see only its devices, and use **All on / All off** to switch the whole room at once.
+- **Add a room**: click **+ Add room** under the room list (or *⚙ → Add room…*) and enter a name. The new room is selected and stays in the list even while it is empty.
+- **Rename a room**: select it and click ✎ next to its name in the header, or right-click it in the sidebar → *Rename room*. Its devices move with it.
+- **Delete a room**: select it and click 🗑 next to its name, or right-click it → *Delete room*, and confirm. The devices are not deleted; they stay in the list without a room.
+- **Put a device into a room**: click 📁 (Move to room) on its card and pick the room, or edit the device (✎) and change *Room*. Devices found by a scan go to the room chosen in *Add to room*.
+
+Room names are not case sensitive (*Kitchen* and *kitchen* are the same room) and are not translated. Two rooms cannot have the same name.
 
 ## 8. Password protected devices
 
@@ -186,7 +197,7 @@ All settings are in the folder `%APPDATA%\TasmoPanel` (typically `C:\Users\<you>
 | File | Content |
 |---|---|
 | `devices.json` | Your devices: name, IP, type, room and password of each device |
-| `settings.json` | App preferences: the chosen language and theme. Missing = defaults |
+| `settings.json` | App preferences: the chosen language and theme, your rooms and the last IP range used for finding devices. Missing = defaults |
 
 Live state (on/off, power readings) is always read from the devices and never stored.
 
@@ -197,7 +208,7 @@ To move TasmoPanel to another PC, copy the exe and this folder. If `devices.json
 | Problem | What to do |
 |---|---|
 | Scan finds nothing | Check the IP range; check that the PC and the device are on the same network; add the device manually. |
-| A network is missing from the IP range | The PC is not connected to it at the moment (e.g. Wi-Fi off). Connect, restart the app or type the range yourself. |
+| A network is missing from the IP range | After the first scan the field shows the range you used last, not the networks the PC is connected to now. Type the range yourself, e.g. `192.168.1.0/24`. |
 | Card says *Device not responding* | The device is off, out of Wi-Fi range or has a new IP. Check the IP in your router and edit the device. |
 | Card says *Wrong or missing password (HTTP 401)* | Enter the correct password (section 8). |
 | Switching works but the button jumps back for a few seconds | A refresh that started before the click finished afterwards. The next refresh (≤ 5 s) shows the right state. |

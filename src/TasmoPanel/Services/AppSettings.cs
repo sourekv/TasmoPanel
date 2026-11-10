@@ -12,6 +12,12 @@ public class AppSettings
     /// <summary>"light" or "dark" chosen by the user, or null to follow the Windows app mode.</summary>
     public string? Theme { get; set; }
 
+    /// <summary>Room names, including rooms without devices.</summary>
+    public List<string> Rooms { get; set; } = new();
+
+    /// <summary>Last IP range used to find devices, or null for the PC's own networks.</summary>
+    public string? ScanRange { get; set; }
+
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
 
     public static string FilePath { get; } = Path.Combine(

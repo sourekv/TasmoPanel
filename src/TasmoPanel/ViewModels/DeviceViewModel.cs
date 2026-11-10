@@ -57,7 +57,8 @@ public class DeviceViewModel : ObservableObject
     public string Name => Config.Name;
     public string Room => Config.Room;
     public string Subtitle => $"{Config.Host} · {KindLabel}";
-    public string KindLabel => Config.Kind switch
+    public string KindLabel => KindName(Config.Kind);
+    public static string KindName(DeviceKind kind) => kind switch
     {
         DeviceKind.ShellyGen1 => "Shelly Gen1",
         DeviceKind.ShellyGen2 => "Shelly Gen2+",
@@ -94,6 +95,9 @@ public class DeviceViewModel : ObservableObject
             _ = RunAsync(() => _driver.SetDimmerAsync(value));
         }
     }
+
+    /// <summary>Called after only the room in the config changed.</summary>
+    public void RoomChanged() => OnPropertyChanged(nameof(Room));
 
     /// <summary>Called after the config was edited (host or type may have changed).</summary>
     public void ConfigChanged()
@@ -135,12 +139,6 @@ public class DeviceViewModel : ObservableObject
         if (channel < Channels.Count) Channels[channel].IsOn = on; // optimistic
         OnPropertyChanged(nameof(AnyOn));
         return RunAsync(() => _driver.SetPowerAsync(channel, on));
-    }
-
-    public async Task SetAllAsync(bool on)
-    {
-        if (!IsOnline) return;
-        for (int i = 0; i < Channels.Count; i++) await SetPowerAsync(i, on);
     }
 
     private Task SetColorAsync(string hex) => RunAsync(() => _driver.SetColorAsync(hex));

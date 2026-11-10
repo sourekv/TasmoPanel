@@ -122,12 +122,25 @@ public static class L
     public static string StatusNoDevices => Text();
     public static string StatusDevices(int count, int online) => Format(nameof(StatusDevices), ("count", count), ("online", online));
     public static string StatusScanning(int done, int total) => Format(nameof(StatusScanning), ("done", done), ("total", total));
-    public static string StatusScanDone(int found, int added) => Format(nameof(StatusScanDone), ("found", found), ("added", added));
+    public static string ScanFound(int found, int fresh) => Format(nameof(ScanFound), ("found", found), ("new", fresh));
+    public static string ScanNothing => Text();
+    public static string AddSelected(int count) => Format(nameof(AddSelected), ("count", count));
+    public static string AddedCount(int count) => Format(nameof(AddedCount), ("count", count));
     public static string StatusScanStopped => Text();
 
     public static string ErrorCaption => Text();
     public static string SaveFailed(string message) => Format(nameof(SaveFailed), ("message", message));
     public static string ConfirmRemove(string name) => Format(nameof(ConfirmRemove), ("name", name));
+
+    public static string AddRoom => Text();
+    public static string AddRoomMenu => Text();
+    public static string RenameRoom => Text();
+    public static string NoRoomsYet => Text();
+    public static string MoveToRoomTip => Text();
+    public static string ErrRoomName => Text();
+    public static string ErrRoomExists(string name) => Format(nameof(ErrRoomExists), ("name", name));
+    public static string ConfirmDeleteRoom(string name, int count) => Format(nameof(ConfirmDeleteRoom), ("name", name), ("count", count));
+    public static string ConfirmDeleteEmptyRoom(string name) => Format(nameof(ConfirmDeleteEmptyRoom), ("name", name));
     public static string RangeEmpty => Text();
     public static string RangeInvalid(string item) => Format(nameof(RangeInvalid), ("item", item));
     public static string RangePrefix(string item) => Format(nameof(RangePrefix), ("item", item));

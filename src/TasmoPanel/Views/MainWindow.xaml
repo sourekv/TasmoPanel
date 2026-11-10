@@ -32,6 +32,18 @@
             </Setter>
         </Style>
 
+        <ContextMenu x:Key="RoomMenu" x:Shared="False">
+            <MenuItem Header="{loc:T RenameRoom}" Command="{Binding RenameCommand}"/>
+            <MenuItem Header="{loc:T DeleteRoom}" Command="{Binding DeleteCommand}"/>
+        </ContextMenu>
+        <Style x:Key="RoomListItem" TargetType="ListBoxItem" BasedOn="{StaticResource RoomItem}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsNamed}" Value="True">
+                    <Setter Property="ContextMenu" Value="{StaticResource RoomMenu}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
         <DataTemplate x:Key="DeviceCard" DataType="{x:Type vm:DeviceViewModel}">
             <Border x:Name="Card" Width="300" Margin="0,0,14,14" Padding="16" CornerRadius="10"
                     Background="{DynamicResource CardBrush}" BorderThickness="1" BorderBrush="Transparent">
@@ -50,6 +62,8 @@
                             <Button Style="{StaticResource IconButton}" Content="&#xE946;" ToolTip="{loc:T DetailsTip}" AutomationProperties.Name="{loc:T DetailsTip}"
                                     Command="{Binding DataContext.DetailsCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                     CommandParameter="{Binding}"/>
+                            <Button Style="{StaticResource IconButton}" Content="&#xE8DE;" ToolTip="{loc:T MoveToRoomTip}" AutomationProperties.Name="{loc:T MoveToRoomTip}"
+                                    Click="MoveButton_Click"/>
                             <Button Style="{StaticResource IconButton}" Content="&#xE70F;" ToolTip="{loc:T EditTip}" AutomationProperties.Name="{loc:T EditTip}"
                                     Command="{Binding DataContext.EditCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                     CommandParameter="{Binding}"/>
@@ -157,9 +171,17 @@
                            Foreground="{DynamicResource MutedBrush}" Margin="6,0,0,6"/>
                 <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" FontSize="11.5" TextWrapping="Wrap"
                            Foreground="{DynamicResource MutedBrush}" Margin="6,12,0,0"/>
+                <Button DockPanel.Dock="Bottom" Style="{StaticResource FlatButton}" Background="Transparent"
+                        Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Left" Padding="6,7" Margin="0,4,0,0"
+                        Command="{Binding AddRoomCommand}" ToolTip="{loc:T AddRoomTip}" AutomationProperties.Name="{loc:T AddRoom}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE710;" FontFamily="{StaticResource IconFont}" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <TextBlock Text="{loc:T AddRoom}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
 
                 <ListBox ItemsSource="{Binding Rooms}" SelectedItem="{Binding SelectedRoom}" DisplayMemberPath="Display"
-                         Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource RoomItem}"
+                         Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource RoomListItem}"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
             </DockPanel>
         </Border>
@@ -167,18 +189,25 @@
         <!-- Main area -->
         <DockPanel Grid.Column="1" Margin="24,18,10,0">
             <!-- Toolbar -->
-            <Grid DockPanel.Dock="Top" Margin="0,0,14,6">
+            <Grid DockPanel.Dock="Top" Margin="0,0,14,18">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="{Binding RoomTitle}" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center"
-                           TextTrimming="CharacterEllipsis"/>
-                <StackPanel Grid.Column="1" Orientation="Horizontal">
-                    <Button Style="{StaticResource FlatButton}" Command="{Binding RoomOnCommand}" Margin="0,0,6,0"
-                            ToolTip="{loc:T AllOnTip}" Content="{loc:T AllOn}"/>
-                    <Button Style="{StaticResource FlatButton}" Command="{Binding RoomOffCommand}" Margin="0,0,6,0"
-                            ToolTip="{loc:T AllOffTip}" Content="{loc:T AllOff}"/>
+                <DockPanel HorizontalAlignment="Left">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,2,0,0"
+                                Visibility="{Binding SelectedRoom.IsNamed, Converter={StaticResource BoolToVis}}">
+                        <Button Style="{StaticResource IconButton}" Content="&#xE70F;" Command="{Binding RenameRoomCommand}"
+                                ToolTip="{loc:T RenameRoom}" AutomationProperties.Name="{loc:T RenameRoom}"/>
+                        <Button Style="{StaticResource IconButton}" Content="&#xE74D;" Command="{Binding DeleteRoomCommand}"
+                                ToolTip="{loc:T DeleteRoom}" AutomationProperties.Name="{loc:T DeleteRoom}"/>
+                    </StackPanel>
+                    <TextBlock Text="{Binding RoomTitle}" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis"/>
+                </DockPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="12,0,0,0">
+                    <Button Style="{StaticResource IconButton}" Content="&#xE710;" Command="{Binding AddDevicesCommand}"
+                            ToolTip="{loc:T AddDevicesTip}" AutomationProperties.Name="{loc:T AddDevicesTip}" FontSize="15"/>
                     <Button Style="{StaticResource IconButton}" Content="&#xE72C;" Command="{Binding RefreshCommand}"
                             ToolTip="{loc:T RefreshTip}" AutomationProperties.Name="{loc:T RefreshTip}" FontSize="15"/>
                     <!-- Settings menu (gear). Opened on click; see MainWindow.xaml.cs. -->
@@ -186,6 +215,9 @@
                             ToolTip="{loc:T MenuSettingsTip}" AutomationProperties.Name="{loc:T MenuSettingsTip}" Click="SettingsButton_Click">
                         <Button.ContextMenu>
                             <ContextMenu Placement="Bottom">
+                                <MenuItem Header="{loc:T AddDevicesMenu}" Command="{Binding AddDevicesCommand}"/>
+                                <MenuItem Header="{loc:T AddRoomMenu}" Command="{Binding AddRoomCommand}"/>
+                                <Separator/>
                                 <MenuItem Header="{loc:T MenuLanguage}" ItemsSource="{Binding LanguageOptions}">
                                     <MenuItem.ItemContainerStyle>
                                         <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
@@ -210,22 +242,6 @@
                 </StackPanel>
             </Grid>
 
-            <Grid DockPanel.Dock="Top" Margin="0,8,14,16">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <TextBlock Text="{loc:T RangeLabel}" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"
-                           FontSize="12.5" Margin="0,0,8,0"/>
-                <TextBox Grid.Column="1" Text="{Binding ScanRange, UpdateSourceTrigger=PropertyChanged}"
-                         ToolTip="{loc:T RangeTip}"/>
-                <Button Grid.Column="2" Style="{StaticResource AccentButton}" Margin="8,0,0,0"
-                        Content="{Binding ScanButtonText}" Command="{Binding ScanCommand}"/>
-                <Button Grid.Column="3" Style="{StaticResource FlatButton}" Margin="6,0,0,0"
-                        Command="{Binding AddCommand}" Content="{loc:T AddManually}"/>
-            </Grid>
 
             <Grid>
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -235,6 +251,9 @@
                         </ItemsControl.ItemsPanel>
                     </ItemsControl>
                 </ScrollViewer>
+                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="380" TextWrapping="Wrap"
+                           TextAlignment="Center" Foreground="{DynamicResource MutedBrush}" Text="{loc:T RoomEmptyHint}"
+                           Visibility="{Binding IsRoomEmpty, Converter={StaticResource BoolToVis}}"/>
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="380"
                             Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}">
                     <TextBlock Text="&#xE957;" FontFamily="{StaticResource IconFont}" FontSize="40"
@@ -243,6 +262,8 @@
                                HorizontalAlignment="Center" Margin="0,12,0,4"/>
                     <TextBlock TextWrapping="Wrap" TextAlignment="Center" Foreground="{DynamicResource MutedBrush}"
                                Text="{loc:T EmptyHint}"/>
+                    <Button Style="{StaticResource AccentButton}" HorizontalAlignment="Center" Margin="0,16,0,0"
+                            Command="{Binding AddDevicesCommand}" Content="{loc:T AddDevicesMenu}"/>
                 </StackPanel>
             </Grid>
         </DockPanel>

@@ -1,6 +1,6 @@
 # TasmoPanel – Application Specification
 
-Version 0.4.0 · Windows 10/11 desktop application for local control of Tasmota and Shelly devices.
+Version 0.5.0 · Windows 10/11 desktop application for local control of Tasmota and Shelly devices.
 
 For how to use the app, see [USER_GUIDE.md](USER_GUIDE.md). UI texts below are quoted from the English dictionary (`en.json`); section 4 describes the languages.
 
@@ -12,7 +12,7 @@ TasmoPanel lets one Windows user control Tasmota and Shelly devices in the home 
 - switch relays on and off, dim lights, set RGB colours,
 - show sensor values and energy metering,
 - for Tasmota: manage timers, reset energy counters, set power-on state and location, restart, and show device information (section 3.6),
-- group devices into rooms and switch a whole room at once.
+- group devices into rooms.
 
 All communication is plain HTTP from the PC to the device. No cloud service, MQTT broker or account is involved.
 
@@ -38,30 +38,37 @@ Default size 1100 × 720, minimum 640 × 420. Window title `TasmoPanel`.
 **Sidebar (left, 230 px)**, top to bottom:
 
 1. App name and subtitle *Local control, no cloud*.
-2. **ROOMS** – room list (section 6).
-3. Status line: `{count} devices, {online} online`, *No devices*, or scan progress / result (section 7).
+2. **ROOMS** – room list (section 6); right-click on a named room opens *Rename room* / *Delete room*.
+3. **+ Add room** (flat link button, accessible name *Add room*, tooltip *Create a new room*).
+4. Status line: `{count} devices, {online} online` or *No devices*.
 
 **Main area**
 
-1. Header: selected room name, **All on**, **All off**, refresh button (⟳, *Refresh state*), settings button (⚙, *Settings*).
-2. Scan bar: **IP range** text box, **Find devices** / **Stop** button, **Add manually** button.
-3. Device cards in a wrapping, scrollable panel, sorted by name.
-4. Empty state (no devices at all): icon, *No devices yet* and a short hint.
+1. Header: selected room name; for a named room ✎ *Rename room* and 🗑 *Delete room* next to it; on the right + (*Add devices: find them on the network or add one manually*, opens section 3.8), ⟳ (*Refresh state*), ⚙ (*Settings*).
+2. Device cards in a wrapping, scrollable panel, sorted by name.
+3. Empty state (no devices at all): icon, *No devices yet*, a short hint and an **Add devices…** button.
+4. Empty room (devices exist, none in the selected room): the hint *No devices in this room yet. Move a device here…*.
+
+There is intentionally no "all on / all off" for a room: switching many devices with one click is risky and does not fit a view of individual devices. Discovery and manual add are service functions and live in the *Add devices* window, not on the panel.
 
 ### 3.2 Settings menu
 
 The settings button opens a drop-down menu below it (left or right click):
 
 ```
+Add devices…
+Add room…
+──────────
 Language  ›  ✓ Same as Windows        Theme  ›  ✓ Same as Windows
                 Čeština                             Light
                 English                             Dark
 ```
 
+- *Add devices…* opens section 3.8, *Add room…* the room name dialog (section 6).
 - *Language* has one item per option of section 4.1, *Theme* one per option of section 9.1. The active option has a check mark and semibold text.
 - Choosing an item applies it immediately, saves it (section 10.4) and closes the menu.
 - Menus use theme-aware templates (panel colour, rounded border, accent check mark) in both light and dark theme.
-- Icon buttons (⟳, ⚙, ✎, 🗑) have accessible names equal to their tooltip, for screen readers and UI automation.
+- Icon buttons (+, ⟳, ⚙, ⓘ, 📁, ✎, 🗑) have accessible names equal to their tooltip, for screen readers and UI automation.
 
 ### 3.3 Device card
 
@@ -69,7 +76,7 @@ Fixed width 300 px. From top to bottom:
 
 | Element | Content | Visibility |
 |---|---|---|
-| Header | Name; `host · type`; Details (ⓘ), Edit (✎) and Remove (🗑) icons | always |
+| Header | Name; `host · type`; Details (ⓘ), Move to room (📁), Edit (✎) and Remove (🗑) icons | always |
 | Error | Description of the last failure (section 5), or *Offline* | device not reachable after the first refresh |
 | Power buttons | One round button per channel; label `1`, `2`, … below when there are 2+ channels | channels reported by the device |
 | Brightness | Slider 0–100 with value in % | device reports a dimmer value |
@@ -77,6 +84,8 @@ Fixed width 300 px. From top to bottom:
 | Sensors | `label … value unit` rows; label = `[source] translated field [index]` | values reported (section 8) |
 
 Visual states: orange outline when any channel is on; 60 % opacity when offline. Power button: accent (orange) fill when on, neutral fill when off.
+
+**Move to room** (📁) opens a drop-down menu: disabled heading *Move to room*, the named rooms, a separator, *No room*, a separator, *Add room…*. The device's current room is checked; with no named rooms the disabled item *No rooms yet* follows *No room*. Choosing a room sets the device's `Room` and saves the device list. *Add room…* asks for a name (section 6) and moves the device into the new room.
 
 ### 3.4 Device dialog (Add / Edit)
 
@@ -86,11 +95,12 @@ Modal, centred on the main window. Fields: **Name**, **IP address or hostname** 
 - Focus: host field when adding, name field when editing.
 - **Detect** probes the host (section 7.3) with a 5 s timeout, sets *Type*, and sets *Name* only if it is empty. The info line shows *Detecting…*, then *Detected: {kind}, {name}*, *No Tasmota or Shelly device found at this address.* or an error (section 5).
 - **Save** requires a non-empty host (*Enter the device IP address.*). Empty name → host is used. Empty password → stored as `null`. All values are trimmed.
-- When adding, *Room* is pre-filled with the selected named room (empty for *All devices* / *No room*).
+- When adding, *Room* is pre-filled with the room chosen in the *Add devices* window.
+- A room typed here that does not exist yet is added to the room list (section 6).
 
 ### 3.5 Remove
 
-Confirmation box *Remove device “{name}” from the list?* (Yes/No). Only the list entry is removed.
+Confirmation box *Remove device “{name}” from the list?* (Yes/No). Only the list entry is removed. The device's room stays in the list.
 
 ### 3.6 Detail window
 
@@ -152,6 +162,22 @@ Modal over the detail window, title and heading *Timer #{n}*. Fields:
 
 The time is normalised to `HH:MM`. The detail window then sends `Timer<n> {json}` (section 8.1). **Cancel** / Esc sends nothing.
 
+### 3.8 Add devices window
+
+Modal over the main window, 580 × 620 (minimum 460 × 420), title and heading *Add devices*.
+
+| Part | Content |
+|---|---|
+| **FIND ON THE NETWORK** | *IP range:* text box (last used range from `settings.json`, otherwise the default range of section 7.1), **Find devices** / **Stop**, hint *The app checks every address in the range…*, status line (*Scanning… {done}/{total}*, *Found {found} devices, {new} of them not in the list yet.*, *No devices found.*, *Scan stopped*, *Devices added: {count}.*) |
+| **FOUND DEVICES** | Shown after a scan that found something. One check box per device (sorted by IP): name, `host · type`. New devices are checked. Devices whose host is already in the list are unchecked, disabled and marked *already in the list*. |
+| *Add to room:* | Combo: *No room* and the named rooms; pre-set to the room selected in the main window. |
+| Buttons | **Add manually…** (left; opens the device dialog of section 3.4 with the chosen room), **Close** (Esc), **Add selected ({count})** (accent; disabled while nothing is checked). |
+
+- **Find devices** validates the range (section 7.2), saves it as the last used range and clears the previous result.
+- **Add selected** adds the checked devices with the chosen room, saves the device list and marks them *already in the list*. The window stays open, so more devices can be added to another room.
+- A device added with **Add manually…** is also marked in the found list.
+- Closing the window stops a running scan.
+
 ## 4. Languages
 
 - Supported: Czech (`cs`) and English (`en`). Each language has its own complete dictionary; no language falls back to another.
@@ -193,7 +219,7 @@ Dictionary rules:
 
 - `Localization/L.cs` loads the files and exposes one typed member per key for code (`L.ScanStop`, `L.StatusDevices(count, online)`, …) and raises `LanguageChanged` after a switch.
 - XAML uses the markup extension `{loc:T Key}`, a one-way binding to an indexer source that is refreshed on a switch.
-- View models re-raise texts they compose themselves (status line, room names, errors, sensor labels) on `LanguageChanged`. The status line is stored as a function, so a message such as the scan result is re-rendered in the new language.
+- View models re-raise texts they compose themselves (status line, room names, errors, sensor labels) on `LanguageChanged`. The status line is stored as a function, so the device count is re-rendered in the new language.
 
 ### 4.4 Tests
 
@@ -222,7 +248,6 @@ Create `<code>.json` with all keys (copy `en.json` and translate) and add `{ "co
 - **Commands** (power, brightness, colour) update the UI optimistically, send the request, wait 250 ms and refresh the device.
 - Brightness is sent with a 350 ms binding delay, i.e. after the slider stops moving. State updates from the device never send a command back.
 - If the number of channels reported by a device changes, its power buttons are rebuilt.
-- **All on / All off** sends on/off to every channel of every **online** device in the current room filter.
 
 Errors are kept as the exception and described in the current language when shown:
 
@@ -237,17 +262,29 @@ Errors are kept as the exception and described in the current language when show
 
 ## 6. Rooms
 
-- A room is the free-text `Room` field of a device (trimmed).
-- List order: *All devices*, named rooms (distinct, case-insensitive, sorted), then *No room* if at least one device has no room **and** at least one named room exists.
+- Named rooms are stored in `settings.json` (`Rooms`, section 10.4), so a room without devices stays in the list. Each device refers to its room by name in its `Room` field (trimmed; empty = no room).
+- At start-up the stored rooms are merged with the rooms used by devices (distinct, case-insensitive, sorted); if that changes the stored list, it is saved. This takes over rooms from 0.4.0 and older, which existed only on devices.
+- List order: *All devices*, named rooms, then *No room* if at least one device has no room **and** at least one named room exists.
 - Filter: *All devices* = all; *No room* = empty room; otherwise case-insensitive equality.
-- The list is rebuilt after add, edit, remove and scan. The selection is kept by kind and name; if the selected room no longer exists, *All devices* is selected.
+- The list is rebuilt after every change. The selection is kept by kind and name; if the selected room no longer exists, *All devices* is selected.
 - *All devices* and *No room* are translated; named rooms are shown as entered.
+
+Room management:
+
+| Action | Where | Behaviour |
+|---|---|---|
+| Add | *+ Add room*, *⚙ → Add room…*, *📁 → Add room…* | Room name dialog *Add room*; the new room is selected (not from 📁, which moves the device instead). |
+| Rename | ✎ in the header, right-click → *Rename room* | Room name dialog *Rename room* pre-filled with the name; all devices of the room get the new name; the room stays selected. |
+| Delete | 🗑 in the header, right-click → *Delete room* | Confirmation *Delete room “{name}”?* plus *Its devices ({count}) stay in the list without a room.* when it has devices; the devices get an empty `Room`; *All devices* is selected. |
+| Implicit add | Device dialog, *Add selected* | A room name that does not exist yet is added. |
+
+The room name dialog (modal, 360 px wide) has the field *Room name*, an error line and **Cancel** / **Save**. The name is trimmed and must not be empty (*Enter a room name.*) or equal, ignoring case, to another room (*A room named “{name}” already exists.*); a rename may change only the letter case.
 
 ## 7. Discovery
 
 ### 7.1 Default range
 
-/24 networks of all IPv4 interfaces that are up, not loopback, not link-local (169.254.x.x) and have an IPv4 default gateway. If no interface has a gateway, all up interfaces are used. This skips host-only networks of VirtualBox, Hyper-V or WSL. The range is computed once at start-up.
+/24 networks of all IPv4 interfaces that are up, not loopback, not link-local (169.254.x.x) and have an IPv4 default gateway. If no interface has a gateway, all up interfaces are used. This skips host-only networks of VirtualBox, Hyper-V or WSL. It is computed each time the *Add devices* window opens, as long as no range has been used yet; after a scan the window offers the last used range instead (`ScanRange` in `settings.json`).
 
 ### 7.2 Range syntax
 
@@ -256,7 +293,7 @@ Comma, semicolon or space separated items:
 | Item | Rule |
 |---|---|
 | `a.b.c.d/p` | p from 16 to 32; network and broadcast address excluded when the network has more than 2 addresses |
-| `a.b.c.d-n` | last octet range in the same /24 |
+| `a.b.c.d-n` | last octet range in the same /24 (`n` 0–255; a bare number after `-` is always a last octet) |
 | `a.b.c.d-e.f.g.h` | inclusive range, at most 65 536 addresses |
 | `a.b.c.d` | single host |
 
@@ -277,9 +314,7 @@ Duplicates are removed. Invalid input shows a warning (*Invalid range or address
 
 Generated names contain no translated text, because they are saved and must not change with the language.
 
-Found devices are sorted by IP. Devices whose host is already in the list are skipped; new ones get the selected named room and are saved immediately.
-
-Status line: *Scanning… {done}/{total}* while running, *Found {found} devices, added {added} new* when done, *Scan stopped* after **Stop**. A /24 scan takes about 20 s.
+Found devices are sorted by IP and listed in the *Add devices* window (section 3.8); nothing is added until the user confirms. A /24 scan takes about 20 s.
 
 ## 8. Device protocols
 
@@ -402,7 +437,7 @@ Folder `%APPDATA%\TasmoPanel`, independent of where the exe is:
 
 ### 10.3 Saving and recovery
 
-- `devices.json` is saved after add, edit, remove and after a scan that added devices.
+- `devices.json` is saved after add, edit, remove, moving a device to another room, and renaming or deleting a room that has devices.
 - Files are written to `<name>.tmp`, then moved over the target.
 - Save failure: warning *Could not save the settings:* followed by the error.
 - Unreadable `devices.json` at start-up: copied to `devices.json.bak`, the app starts with an empty list. The next save overwrites `devices.json`.
@@ -412,7 +447,9 @@ Folder `%APPDATA%\TasmoPanel`, independent of where the exe is:
 ```json
 {
   "Language": null,
-  "Theme": null
+  "Theme": null,
+  "Rooms": [ "Kitchen", "Living room" ],
+  "ScanRange": "192.168.2.0/24"
 }
 ```
 
@@ -420,8 +457,10 @@ Folder `%APPDATA%\TasmoPanel`, independent of where the exe is:
 |---|---|---|
 | Language | string or null | Language code chosen in *Settings → Language*; `null` = follow Windows |
 | Theme | string or null | `"light"` or `"dark"` chosen in *Settings → Theme*; `null` = follow Windows |
+| Rooms | array of strings | Named rooms, sorted (section 6); missing = none |
+| ScanRange | string or null | Last range used in *Add devices*; `null` = default range (section 7.1) |
 
-Missing or unreadable `settings.json` means defaults. It is written when the language or theme is switched.
+Missing or unreadable `settings.json` means defaults. It is written when the language or theme is switched, when rooms change and when a scan starts.
 
 ## 11. Error handling
 
@@ -442,7 +481,8 @@ Missing or unreadable `settings.json` means defaults. It is written when the lan
 - Channels cannot be named individually.
 - Timers and device settings only for Tasmota. Timers with the *Rule* action can be edited but not created. Locking switching (Tasmota `PowerLock`) is postponed, see [ROADMAP.md](ROADMAP.md).
 - The device time zone (`Timezone`, `TimeStd`, `TimeDst`) cannot be changed in the app.
-- Discovery checks port 80 only and treats every range item as at most a /16. The default range is not updated when the PC joins another network while the app is running.
+- Discovery checks port 80 only and treats every range item as at most a /16. Once a range has been used, the *Add devices* window offers it again instead of the PC's current networks.
+- Rooms are sorted alphabetically; a custom order is not supported.
 - A periodic refresh that started before a command can briefly show the old state until the next refresh.
 
 ## 14. Build

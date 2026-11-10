@@ -64,8 +64,9 @@ public static class Discovery
                 var bits = part.Split('-');
                 if (!IPAddress.TryParse(bits[0], out var start)) throw new RangeFormatException(part);
                 uint s = ToUInt(start), e;
-                if (IPAddress.TryParse(bits[1], out var end)) e = ToUInt(end);
-                else if (byte.TryParse(bits[1], out var lastOctet)) e = (s & 0xFFFFFF00) | lastOctet;
+                // "200" alone is a last octet; IPAddress.TryParse would read it as 0.0.0.200.
+                if (byte.TryParse(bits[1], out var lastOctet)) e = (s & 0xFFFFFF00) | lastOctet;
+                else if (bits[1].Contains('.') && IPAddress.TryParse(bits[1], out var end)) e = ToUInt(end);
                 else throw new RangeFormatException(part);
                 if (e < s || e - s > 65535) throw new RangeFormatException(part);
                 for (uint i = s; i <= e; i++) result.Add(FromUInt(i));

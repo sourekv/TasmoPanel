@@ -1,0 +1,84 @@
+<Window x:Class="TasmoPanel.Views.AddDevicesWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:TasmoPanel.Localization"
+        Title="{loc:T AddDevices}" Width="580" Height="620" MinWidth="460" MinHeight="420"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource BgBrush}" Foreground="{DynamicResource TextBrush}" FontFamily="Segoe UI"
+        Icon="/Assets/app.ico">
+    <DockPanel Margin="20">
+        <TextBlock DockPanel.Dock="Top" Text="{loc:T AddDevices}" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,14"/>
+
+        <!-- Footer: room, manual add, close, add selected -->
+        <Grid DockPanel.Dock="Bottom" Margin="0,14,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Button Style="{StaticResource FlatButton}" Command="{Binding AddManuallyCommand}" Content="{loc:T AddManually}"
+                    ToolTip="{loc:T AddManuallyTip}"/>
+            <StackPanel Grid.Column="2" Orientation="Horizontal">
+                <Button Style="{StaticResource FlatButton}" IsCancel="True" Margin="0,0,8,0" MinWidth="80" Content="{loc:T Close}"/>
+                <Button Style="{StaticResource AccentButton}" Command="{Binding AddSelectedCommand}" MinWidth="80"
+                        Content="{Binding AddSelectedText}"/>
+            </StackPanel>
+        </Grid>
+
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
+            <TextBlock Text="{loc:T AddToRoom}" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"
+                       FontSize="12.5" Margin="0,0,8,0"/>
+            <ComboBox ItemsSource="{Binding RoomOptions}" SelectedItem="{Binding Room}" DisplayMemberPath="Display"
+                      Width="220" HorizontalAlignment="Left" Padding="6,5"/>
+        </DockPanel>
+
+        <!-- Scan -->
+        <Border DockPanel.Dock="Top" Style="{StaticResource Section}">
+            <StackPanel>
+                <TextBlock Text="{loc:T ScanSection}" Style="{StaticResource SectionTitle}"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{loc:T RangeLabel}" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"
+                               FontSize="12.5" Margin="0,0,8,0"/>
+                    <TextBox Grid.Column="1" Text="{Binding ScanRange, UpdateSourceTrigger=PropertyChanged}" ToolTip="{loc:T RangeTip}"
+                             VerticalContentAlignment="Center"/>
+                    <Button Grid.Column="2" Style="{StaticResource AccentButton}" Margin="8,0,0,0"
+                            Content="{Binding ScanButtonText}" Command="{Binding ScanCommand}"/>
+                </Grid>
+                <TextBlock Text="{loc:T ScanHint}" Style="{StaticResource Hint}" Margin="0,8,0,0"/>
+                <TextBlock Text="{Binding Status}" FontSize="12.5" Margin="0,8,0,0" TextWrapping="Wrap"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Found devices -->
+        <Border Style="{StaticResource Section}" Margin="0" Visibility="{Binding HasFound, Converter={StaticResource BoolToVis}}">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="{loc:T FoundSection}" Style="{StaticResource SectionTitle}"/>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding Found}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <CheckBox Style="{StaticResource Check}" IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanSelect}"
+                                          Margin="0,4">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Name}" FontSize="13.5" FontWeight="SemiBold"/>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding Subtitle}" FontSize="11.5" Foreground="{DynamicResource MutedBrush}"/>
+                                            <TextBlock Text="{loc:T AlreadyAdded}" FontSize="11.5" Foreground="{DynamicResource MutedBrush}"
+                                                       Margin="8,0,0,0" FontStyle="Italic"
+                                                       Visibility="{Binding IsKnown, Converter={StaticResource BoolToVis}}"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </CheckBox>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+    </DockPanel>
+</Window>
