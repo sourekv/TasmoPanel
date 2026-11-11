@@ -1,6 +1,6 @@
 # TasmoPanel – Application Specification
 
-Version 0.5.0 · Windows 10/11 desktop application for local control of Tasmota and Shelly devices.
+Version 0.6.0 · Windows 10/11 desktop application for local control of Tasmota and Shelly devices.
 
 For how to use the app, see [USER_GUIDE.md](USER_GUIDE.md). UI texts below are quoted from the English dictionary (`en.json`); section 4 describes the languages.
 
@@ -78,7 +78,7 @@ Fixed width 300 px. From top to bottom:
 |---|---|---|
 | Header | Name; `host · type`; Details (ⓘ), Move to room (📁), Edit (✎) and Remove (🗑) icons | always |
 | Error | Description of the last failure (section 5), or *Offline* | device not reachable after the first refresh |
-| Power buttons | One round button per channel; label `1`, `2`, … below when there are 2+ channels | channels reported by the device |
+| Power buttons | One round button per channel with the channel's icon (section 3.9); label `1`, `2`, … below when there are 2+ channels | channels reported by the device |
 | Brightness | Slider 0–100 with value in % | device reports a dimmer value |
 | Colours | 10 swatches: `#FFFFFF #FFD8A8 #FF3B30 #FF9500 #FFCC00 #34C759 #00C7BE #007AFF #AF52DE #FF2D55` | Tasmota reports an RGB colour (`Color` with ≥ 6 hex digits) |
 | Sensors | `label … value unit` rows; label = `[source] translated field [index]` | values reported (section 8) |
@@ -89,7 +89,7 @@ Visual states: orange outline when any channel is on; 60 % opacity when offline.
 
 ### 3.4 Device dialog (Add / Edit)
 
-Modal, centred on the main window. Fields: **Name**, **IP address or hostname** + **Detect**, **Type** (`Tasmota`, `ShellyGen1`, `ShellyGen2`), **Room** (editable combo with existing rooms), **Web interface password (optional)**, info line, **Cancel** / **Save**.
+Modal, centred on the main window. Fields: **Name**, **IP address or hostname** + **Detect**, **Type** (`Tasmota`, `ShellyGen1`, `ShellyGen2`), **Room** (editable combo with existing rooms), **Icon** (combo of all icons with their drawings), **Channel icons** (one combo per channel: *Same as device* + all icons; shown only when editing a device that currently reports 2+ channels), **Web interface password (optional)**, info line, **Cancel** / **Save**.
 
 - Heading and window title *Add device* when the host is empty, otherwise *Edit device*.
 - Focus: host field when adding, name field when editing.
@@ -97,6 +97,7 @@ Modal, centred on the main window. Fields: **Name**, **IP address or hostname** 
 - **Save** requires a non-empty host (*Enter the device IP address.*). Empty name → host is used. Empty password → stored as `null`. All values are trimmed.
 - When adding, *Room* is pre-filled with the room chosen in the *Add devices* window.
 - A room typed here that does not exist yet is added to the room list (section 6).
+- Icons are saved as described in section 3.9.
 
 ### 3.5 Remove
 
@@ -177,6 +178,16 @@ Modal over the main window, 580 × 620 (minimum 460 × 420), title and heading *
 - **Add selected** adds the checked devices with the chosen room, saves the device list and marks them *already in the list*. The window stays open, so more devices can be added to another room.
 - A device added with **Add manually…** is also marked in the found list.
 - Closing the window stops a running scan.
+
+### 3.9 Power button icons
+
+The picture on a power button says what the channel switches; it does not change how the device is controlled.
+
+- Icons: `Power` (switch symbol, default), `Socket`, `Light`, `Lamp`, `Fan`, `Heating`, `Water` (water heater), `Tv`, `Computer`, `Printer`, `Coffee`, `Garden`. Names are translated (keys `Icon.<name>`).
+- Drawn as vector line paths in a 20×20 box (`Views/DeviceIcons.cs`), stroke 2 px with round caps and joins, centred in the 52 px circle; the stroke uses the button's foreground (white-on-accent when on, muted when off), so icons follow the theme.
+- Each device has a device icon (`Icon`). A channel uses its own icon from `ChannelIcons` if set, otherwise the device icon. Choosing the device icon for a channel removes the override; changing the device icon removes overrides equal to the new device icon.
+- **Right-click** on a power button (main window cards) opens the icon menu: disabled heading *Icon* (with *· Channel n* on multi-channel devices), then for a multi-channel device *Same as device* and a separator, then all icons with their drawings; the current choice is checked. On a single-channel device the choice sets the device icon. On a multi-channel device it sets the channel icon, and a final *Whole device* submenu sets the device icon. The choice is saved immediately.
+- The power button's accessible name is the icon name plus the channel number, e.g. *Socket 2*.
 
 ## 4. Languages
 
@@ -421,7 +432,9 @@ Folder `%APPDATA%\TasmoPanel`, independent of where the exe is:
     "Host": "192.168.2.192",
     "Kind": "Tasmota",
     "Room": "",
-    "Password": null
+    "Password": null,
+    "Icon": "Printer",
+    "ChannelIcons": null
   }
 ]
 ```
@@ -434,6 +447,8 @@ Folder `%APPDATA%\TasmoPanel`, independent of where the exe is:
 | Kind | string | `Tasmota`, `ShellyGen1` or `ShellyGen2` |
 | Room | string | Room name, empty = no room |
 | Password | string or null | Web interface password, plain text |
+| Icon | string | Device icon (section 3.9); missing in older files = `Power` |
+| ChannelIcons | object or null | Per-channel icons, e.g. `{"1": "Light"}`; keys are zero-based channel numbers; `null` = none |
 
 ### 10.3 Saving and recovery
 

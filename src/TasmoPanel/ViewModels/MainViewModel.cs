@@ -120,7 +120,8 @@ public class MainViewModel : ObservableObject
     }
 
     /// <summary>Opens the add/edit dialog. Set by the view; returns true when the user confirmed.</summary>
-    public Func<DeviceConfig, IEnumerable<string>, bool>? ShowDeviceDialog { get; set; }
+    /// <summary>Device dialog: config, room names, relay channel count (0 = unknown).</summary>
+    public Func<DeviceConfig, IEnumerable<string>, int, bool>? ShowDeviceDialog { get; set; }
 
     /// <summary>Opens the detail window of a device. Set by the view.</summary>
     public Action<DeviceViewModel>? ShowDetails { get; set; }
@@ -275,6 +276,24 @@ public class MainViewModel : ObservableObject
         RebuildRooms(room.SameAs(SelectedRoom) ? new RoomItem(RoomKind.All) : null);
     }
 
+    /// <summary>Sets the icon of one channel, or of the whole device when it has a single channel.</summary>
+    public void SetChannelIcon(ChannelViewModel channel, DeviceIcon? icon)
+    {
+        var device = channel.Device;
+        if (device.Channels.Count > 1) device.Config.SetChannelIcon(channel.Index, icon);
+        else if (icon is { } own) device.Config.SetDeviceIcon(own);
+        device.IconsChanged();
+        Save();
+    }
+
+    /// <summary>Sets the icon of the whole device (all channels without their own icon).</summary>
+    public void SetDeviceIcon(DeviceViewModel device, DeviceIcon icon)
+    {
+        device.Config.SetDeviceIcon(icon);
+        device.IconsChanged();
+        Save();
+    }
+
     /// <summary>Moves one device to a room ("" = no room).</summary>
     public void MoveToRoom(DeviceViewModel device, string room)
     {
@@ -377,7 +396,7 @@ public class MainViewModel : ObservableObject
     public DeviceConfig? AddDeviceManually(string room)
     {
         var cfg = new DeviceConfig { Room = room };
-        if (ShowDeviceDialog?.Invoke(cfg, _roomNames) != true) return null;
+        if (ShowDeviceDialog?.Invoke(cfg, _roomNames, 0) != true) return null;
         var vm = new DeviceViewModel(cfg);
         Devices.Add(vm);
         EnsureRoom(cfg.Room);
@@ -391,7 +410,7 @@ public class MainViewModel : ObservableObject
     private void EditDevice(DeviceViewModel? vm)
     {
         if (vm == null) return;
-        if (ShowDeviceDialog?.Invoke(vm.Config, _roomNames) != true) return;
+        if (ShowDeviceDialog?.Invoke(vm.Config, _roomNames, vm.Channels.Count) != true) return;
         vm.ConfigChanged();
         EnsureRoom(vm.Config.Room);
         RebuildRooms();

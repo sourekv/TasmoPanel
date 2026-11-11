@@ -1,5 +1,9 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using TasmoPanel.Models;
 using TasmoPanel.Localization;
 using TasmoPanel.Services;
 using TasmoPanel.ViewModels;
@@ -14,7 +18,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         _vm = new MainViewModel(App.Settings);
-        _vm.ShowDeviceDialog = (config, rooms) => new DeviceDialog(config, rooms) { Owner = TopWindow() }.ShowDialog() == true;
+        _vm.ShowDeviceDialog = (config, rooms, channels) => new DeviceDialog(config, rooms, channels) { Owner = TopWindow() }.ShowDialog() == true;
         _vm.ShowDetails = ShowDetails;
         _vm.ShowAddDevices = () => new AddDevicesWindow(_vm) { Owner = this }.ShowDialog();
         _vm.AskRoomName = (title, initial, validate) =>
@@ -55,6 +59,74 @@ public partial class MainWindow : Window
         menu.DataContext = DataContext; // a ContextMenu is outside the window's tree
         menu.PlacementTarget = SettingsButton;
         menu.IsOpen = true;
+    }
+
+    /// <summary>
+    /// Right click on a power button: icon menu. A single-channel device changes its icon; a channel of a
+    /// multi-channel device gets its own icon or "Same as device", the device icon is in a submenu.
+    /// </summary>
+    private void PowerButton_RightClick(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not Button { DataContext: ChannelViewModel channel } button) return;
+        e.Handled = true;
+        var device = channel.Device;
+        bool multi = device.Channels.Count > 1;
+        var menu = new ContextMenu { PlacementTarget = button };
+        menu.Items.Add(new MenuItem
+        {
+            Header = multi ? $"{L.IconMenu} · {L.IconForChannel(channel.Index + 1)}" : L.IconMenu,
+            IsEnabled = false,
+        });
+
+        if (multi)
+        {
+            bool own = device.Config.ChannelIcons?.ContainsKey(channel.Index) == true;
+            var same = new MenuItem { Header = L.IconSameAsDevice, IsChecked = !own, Icon = IconImage(device.Config.Icon) };
+            same.Click += (_, _) => _vm.SetChannelIcon(channel, null);
+            menu.Items.Add(same);
+            menu.Items.Add(new Separator());
+        }
+        foreach (var icon in DeviceIcons.All)
+        {
+            bool isChosen = multi
+                ? device.Config.ChannelIcons?.TryGetValue(channel.Index, out var o) == true && o == icon
+                : device.Config.Icon == icon;
+            var item = new MenuItem { Header = L.Icon(icon), IsChecked = isChosen, Icon = IconImage(icon) };
+            item.Click += (_, _) => _vm.SetChannelIcon(channel, icon);
+            menu.Items.Add(item);
+        }
+
+        if (multi)
+        {
+            menu.Items.Add(new Separator());
+            var whole = new MenuItem { Header = L.IconWholeDevice };
+            foreach (var icon in DeviceIcons.All)
+            {
+                var item = new MenuItem { Header = L.Icon(icon), IsChecked = device.Config.Icon == icon, Icon = IconImage(icon) };
+                item.Click += (_, _) => _vm.SetDeviceIcon(device, icon);
+                whole.Items.Add(item);
+            }
+            menu.Items.Add(whole);
+        }
+        menu.IsOpen = true;
+    }
+
+    private static Path IconImage(DeviceIcon icon)
+    {
+        var path = new Path
+        {
+            Data = DeviceIcons.Geometry(icon),
+            Width = 20,
+            Height = 20,
+            Stretch = Stretch.None,
+            StrokeThickness = 1.6,
+            StrokeStartLineCap = PenLineCap.Round,
+            StrokeEndLineCap = PenLineCap.Round,
+            StrokeLineJoin = PenLineJoin.Round,
+            RenderTransform = new ScaleTransform(0.8, 0.8, 10, 10),
+        };
+        path.SetResourceReference(Shape.StrokeProperty, "TextBrush");
+        return path;
     }
 
     /// <summary>"Move to room" on a card: a menu of all rooms plus "No room", the current one checked.</summary>

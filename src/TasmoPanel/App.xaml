@@ -21,6 +21,7 @@
 
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
         <views:NullToVisibilityConverter x:Key="NullToVis"/>
+        <views:IconGeometryConverter x:Key="IconGeometry"/>
 
         <!-- Brushes above are the dark defaults; Services/ThemeManager swaps them to follow the system theme. Always reference them with DynamicResource. -->
 
@@ -89,17 +90,18 @@
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Background" Value="{DynamicResource PowerOffBrush}"/>
             <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+            <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <StackPanel Background="Transparent">
                             <Grid Width="52" Height="52">
                                 <Ellipse x:Name="Circle" Fill="{TemplateBinding Background}"/>
-                                <!-- Power glyph drawn as a path so it sits exactly in the centre of the circle -->
+                                <!-- Icon drawn as a path (Views/DeviceIcons.cs) so it sits exactly in the centre of the circle -->
                                 <Path Width="20" Height="20" Stretch="None" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                      Stroke="{TemplateBinding Foreground}" StrokeThickness="2.2"
-                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                                      Data="M 5.4,4.45 A 8,8 0 1 0 14.6,4.45 M 10,1 L 10,9.5"/>
+                                      Stroke="{TemplateBinding Foreground}" StrokeThickness="2"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                      Data="{Binding Icon, Converter={StaticResource IconGeometry}}"/>
                             </Grid>
                             <TextBlock x:Name="ChannelLabel" Text="{Binding Label}" FontSize="11" HorizontalAlignment="Center"
                                        Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0"/>
@@ -348,14 +350,18 @@
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="22"/>
+                                    <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <TextBlock x:Name="Check" Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="12"
                                            VerticalAlignment="Center" Foreground="{DynamicResource AccentBrush}" Visibility="Hidden"/>
-                                <ContentPresenter Grid.Column="1" ContentSource="Header" VerticalAlignment="Center"
+                                <!-- Optional picture (e.g. the icon menu of a power button) -->
+                                <ContentPresenter x:Name="IconHost" Grid.Column="1" ContentSource="Icon" Margin="0,-2,8,-2"
+                                                  VerticalAlignment="Center"/>
+                                <ContentPresenter Grid.Column="2" ContentSource="Header" VerticalAlignment="Center"
                                                   RecognizesAccessKey="True"/>
-                                <TextBlock x:Name="Arrow" Grid.Column="2" Text="&#xE76C;" FontFamily="{StaticResource IconFont}"
+                                <TextBlock x:Name="Arrow" Grid.Column="3" Text="&#xE76C;" FontFamily="{StaticResource IconFont}"
                                            FontSize="10" Margin="16,0,0,0" VerticalAlignment="Center"
                                            Foreground="{DynamicResource MutedBrush}"/>
                                 <Popup x:Name="PART_Popup" Placement="Right" HorizontalOffset="6" VerticalOffset="-5"
@@ -378,6 +384,9 @@
                             </Trigger>
                             <Trigger Property="HasItems" Value="False">
                                 <Setter TargetName="Arrow" Property="Visibility" Value="Collapsed"/>
+                            </Trigger>
+                            <Trigger Property="Icon" Value="{x:Null}">
+                                <Setter TargetName="IconHost" Property="Visibility" Value="Collapsed"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>

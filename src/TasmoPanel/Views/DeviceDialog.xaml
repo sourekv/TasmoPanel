@@ -5,6 +5,18 @@
         Title="TasmoPanel" Width="400" SizeToContent="Height" ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         Background="{DynamicResource PanelBrush}" Foreground="{DynamicResource TextBrush}" FontFamily="Segoe UI">
+    <Window.Resources>
+        <!-- Icon choice: small drawing + name; "Same as device" has no drawing -->
+        <DataTemplate x:Key="IconItem">
+            <StackPanel Orientation="Horizontal">
+                <Path Width="20" Height="20" Stretch="None" Margin="0,0,8,0" VerticalAlignment="Center"
+                      Stroke="{DynamicResource TextBrush}" StrokeThickness="1.6"
+                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                      Data="{Binding Value, Converter={StaticResource IconGeometry}}"/>
+                <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
+            </StackPanel>
+        </DataTemplate>
+    </Window.Resources>
     <StackPanel Margin="20">
         <TextBlock x:Name="Heading" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,14"/>
 
@@ -27,6 +39,31 @@
 
         <TextBlock Text="{loc:T FieldRoom}" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,0,0,4"/>
         <ComboBox x:Name="RoomBox" IsEditable="True" Margin="0,0,0,12" Padding="6,5"/>
+
+        <TextBlock Text="{loc:T FieldIcon}" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,0,0,4"/>
+        <ComboBox x:Name="IconBox" ItemTemplate="{StaticResource IconItem}" Margin="0,0,0,12" Padding="6,3"
+                  MaxDropDownHeight="420" AutomationProperties.Name="{loc:T FieldIcon}"/>
+
+        <!-- Own icon per relay channel, only for devices with more channels -->
+        <StackPanel x:Name="ChannelIconsPanel" Visibility="Collapsed" Margin="0,0,0,12">
+            <TextBlock Text="{loc:T ChannelIconsLabel}" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,0,0,4"/>
+            <ItemsControl x:Name="ChannelIconsList">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="80"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding Label}" VerticalAlignment="Center"/>
+                            <ComboBox Grid.Column="1" ItemsSource="{Binding Options}" SelectedItem="{Binding Selected}"
+                                      ItemTemplate="{StaticResource IconItem}" Padding="6,3" MaxDropDownHeight="420"
+                                      AutomationProperties.Name="{Binding Label}"/>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
 
         <TextBlock Text="{loc:T FieldPassword}" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,0,0,4"/>
         <PasswordBox x:Name="PasswordBox" Margin="0,0,0,6"/>

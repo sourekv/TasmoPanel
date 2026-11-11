@@ -191,5 +191,24 @@
   "Info.Topic": "MQTT topic",
   "Info.Timezone": "Časové pásmo",
   "Info.FreeMemory": "Volná paměť",
-  "TimezoneRules": "99 (pravidla zimního a letního času)"
+  "TimezoneRules": "99 (pravidla zimního a letního času)",
+
+  "FieldIcon": "Ikona",
+  "IconMenu": "Ikona",
+  "IconSameAsDevice": "Stejná jako zařízení",
+  "IconWholeDevice": "Celé zařízení",
+  "IconForChannel": "Kanál {number}",
+  "ChannelIconsLabel": "Ikony kanálů",
+  "Icon.Power": "Vypínač",
+  "Icon.Socket": "Zásuvka",
+  "Icon.Light": "Světlo",
+  "Icon.Lamp": "Lampa",
+  "Icon.Fan": "Ventilátor",
+  "Icon.Heating": "Topení",
+  "Icon.Water": "Ohřev vody",
+  "Icon.Tv": "Televize",
+  "Icon.Computer": "Počítač",
+  "Icon.Printer": "Tiskárna",
+  "Icon.Coffee": "Kávovar",
+  "Icon.Garden": "Zahrada"
 }

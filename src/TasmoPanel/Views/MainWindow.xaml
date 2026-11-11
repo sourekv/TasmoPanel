@@ -85,7 +85,8 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Button Style="{StaticResource PowerButton}" Command="{Binding ToggleCommand}" Margin="0,0,10,6"/>
+                                <Button Style="{StaticResource PowerButton}" Command="{Binding ToggleCommand}" Margin="0,0,10,6"
+                                        ContextMenuService.IsEnabled="False" MouseRightButtonUp="PowerButton_RightClick"/>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>

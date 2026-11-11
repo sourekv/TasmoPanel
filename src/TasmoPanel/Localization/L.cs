@@ -187,6 +187,15 @@ public static class L
 
     // ------------------------------------------------------------ sensors
 
+    // ------------------------------------------------------------ icons
+
+    /// <summary>Name of a power button icon, key Icon.&lt;name&gt;.</summary>
+    public static string Icon(Models.DeviceIcon icon) => Get("Icon." + icon);
+    public static string IconMenu => Text();
+    public static string IconSameAsDevice => Text();
+    public static string IconWholeDevice => Text();
+    public static string IconForChannel(int number) => Format(nameof(IconForChannel), ("number", number));
+
     /// <summary>Key Sensor.&lt;field&gt;; unknown fields are shown as reported by the device.</summary>
     public static string Sensor(string field) => _texts.TryGetValue("Sensor." + field, out var text) ? text : field;
 }

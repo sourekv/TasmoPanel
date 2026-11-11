@@ -8,10 +8,12 @@ namespace TasmoPanel.ViewModels;
 
 public class ChannelViewModel : ObservableObject
 {
+    private readonly DeviceViewModel _owner;
     private bool _isOn;
 
     public ChannelViewModel(DeviceViewModel owner, int index, int count)
     {
+        _owner = owner;
         Index = index;
         Label = count > 1 ? $"{index + 1}" : "";
         ToggleCommand = new RelayCommand(_ => owner.SetPowerAsync(Index, !IsOn));
@@ -21,6 +23,17 @@ public class ChannelViewModel : ObservableObject
     public string Label { get; }
     public bool IsOn { get => _isOn; set => Set(ref _isOn, value); }
     public ICommand ToggleCommand { get; }
+    public DeviceViewModel Device => _owner;
+    /// <summary>Picture on the power button: the channel's own icon or the device icon.</summary>
+    public DeviceIcon Icon => _owner.Config.IconFor(Index);
+    /// <summary>Accessible name and tooltip of the power button, e.g. "Socket 2".</summary>
+    public string ToolTip => string.IsNullOrEmpty(Label) ? L.Icon(Icon) : $"{L.Icon(Icon)} {Label}";
+
+    public void IconChanged()
+    {
+        OnPropertyChanged(nameof(Icon));
+        OnPropertyChanged(nameof(ToolTip));
+    }
 }
 
 public class DeviceViewModel : ObservableObject
@@ -51,6 +64,13 @@ public class DeviceViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(Error));
         OnPropertyChanged(nameof(Sensors));
+        IconsChanged();
+    }
+
+    /// <summary>Called after the device icon or a channel icon in the config changed.</summary>
+    public void IconsChanged()
+    {
+        foreach (var channel in Channels) channel.IconChanged();
     }
 
     public DeviceConfig Config { get; }
@@ -107,6 +127,7 @@ public class DeviceViewModel : ObservableObject
         OnPropertyChanged(nameof(Room));
         OnPropertyChanged(nameof(Subtitle));
         OnPropertyChanged(nameof(IsTasmota));
+        IconsChanged();
         _ = RefreshAsync();
     }
 

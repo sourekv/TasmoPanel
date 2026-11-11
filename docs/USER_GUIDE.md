@@ -82,6 +82,8 @@ To add a device by its address, click **Add manually…** in the *Add devices* w
 | **Detect** | Asks the device what it is and fills in *Type* and, if empty, *Name*. |
 | **Type** | `Tasmota`, `ShellyGen1` or `ShellyGen2` (Gen2, Plus, Pro and newer). |
 | **Room** | Pick an existing room or type a new one (it is created). Empty = no room. |
+| **Icon** | Picture on the device's power buttons (section 5). |
+| **Channel icons** | Only for devices with several relays: an own icon for each channel, or *Same as device*. |
 | **Web interface password (optional)** | Only if the device's web interface is password protected (section 8). |
 
 Click **Save** or **Cancel**. To delete a device, click 🗑 (Remove) on its card and confirm. This only removes it from TasmoPanel; the device itself is not changed.
@@ -94,6 +96,7 @@ Each card shows:
 - **ⓘ Details** opens the detail window (section 6).
 - **📁 Move to room** shows a menu of all rooms and *No room*; the current one is ticked. *Add room…* at the bottom creates a new room and moves the device into it.
 - **Power button** for each relay channel. Orange = on, grey = off. Devices with several relays show one button per channel, numbered below. Click to toggle.
+  **Right-click** the button to choose its icon: Switch (default), Socket, Light, Lamp, Fan, Heating, Water heater, TV, Computer, Printer, Coffee maker, Garden. On a device with one relay this sets the device icon. On a device with several relays it sets the icon of that channel (or *Same as device*), and the *Whole device* submenu sets the icon of all channels without their own icon. The same choice is in the Edit dialog (section 4).
 - **Brightness slider** for dimmable lights. The value is sent once you stop moving the slider.
 - **Colour swatches** for RGB lights (Tasmota only).
 - **Sensor and energy values**: temperature, humidity, dew point, pressure, illuminance, CO₂, power (W), voltage (V), current (A), energy today and total (kWh). Labels are translated; sensor names reported by the device (e.g. `DS18B20`) are shown as they are.

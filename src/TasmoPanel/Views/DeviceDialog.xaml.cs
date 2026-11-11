@@ -8,8 +8,11 @@ namespace TasmoPanel.Views;
 public partial class DeviceDialog : Window
 {
     private readonly DeviceConfig _config;
+    private readonly List<IconOption> _deviceIcons = DeviceIcons.All.Select(i => new IconOption(i, L.Icon(i))).ToList();
+    private readonly List<ChannelIconRow> _channelIcons;
 
-    public DeviceDialog(DeviceConfig config, IEnumerable<string> rooms)
+    /// <param name="channels">Relay channels the device reported (0 when not known yet).</param>
+    public DeviceDialog(DeviceConfig config, IEnumerable<string> rooms, int channels = 0)
     {
         InitializeComponent();
         _config = config;
@@ -24,6 +27,19 @@ public partial class DeviceDialog : Window
         NameBox.Text = config.Name;
         HostBox.Text = config.Host;
         PasswordBox.Password = config.Password ?? "";
+
+        IconBox.ItemsSource = _deviceIcons;
+        IconBox.SelectedItem = _deviceIcons.First(o => o.Value == config.Icon);
+        var channelOptions = new[] { new IconOption(null, L.IconSameAsDevice) }.Concat(_deviceIcons).ToList();
+        _channelIcons = Enumerable.Range(0, channels > 1 ? channels : 0)
+            .Select(i =>
+            {
+                DeviceIcon? own = config.ChannelIcons != null && config.ChannelIcons.TryGetValue(i, out var icon) ? icon : null;
+                return new ChannelIconRow(i, L.IconForChannel(i + 1), channelOptions, channelOptions.First(o => o.Value == own));
+            })
+            .ToList();
+        ChannelIconsList.ItemsSource = _channelIcons;
+        ChannelIconsPanel.Visibility = _channelIcons.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         Loaded += (_, _) => (isNew ? HostBox : NameBox).Focus();
     }
@@ -66,6 +82,28 @@ public partial class DeviceDialog : Window
         _config.Kind = KindBox.SelectedItem is DeviceKind k ? k : DeviceKind.Tasmota;
         _config.Room = RoomBox.Text.Trim();
         _config.Password = string.IsNullOrEmpty(PasswordBox.Password) ? null : PasswordBox.Password;
+        _config.SetDeviceIcon(IconBox.SelectedItem is IconOption { Value: { } icon } ? icon : DeviceIcon.Power);
+        foreach (var row in _channelIcons) _config.SetChannelIcon(row.Index, row.Selected.Value);
         DialogResult = true;
     }
+}
+
+/// <summary>One item of an icon combo box; Value null means "same as device".</summary>
+public sealed record IconOption(DeviceIcon? Value, string Name);
+
+/// <summary>Icon choice of one relay channel in the device dialog.</summary>
+public sealed class ChannelIconRow
+{
+    public ChannelIconRow(int index, string label, IReadOnlyList<IconOption> options, IconOption selected)
+    {
+        Index = index;
+        Label = label;
+        Options = options;
+        Selected = selected;
+    }
+
+    public int Index { get; }
+    public string Label { get; }
+    public IReadOnlyList<IconOption> Options { get; }
+    public IconOption Selected { get; set; }
 }

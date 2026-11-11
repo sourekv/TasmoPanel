@@ -191,5 +191,24 @@
   "Info.Topic": "MQTT topic",
   "Info.Timezone": "Time zone",
   "Info.FreeMemory": "Free memory",
-  "TimezoneRules": "99 (standard / summer time rules)"
+  "TimezoneRules": "99 (standard / summer time rules)",
+
+  "FieldIcon": "Icon",
+  "IconMenu": "Icon",
+  "IconSameAsDevice": "Same as device",
+  "IconWholeDevice": "Whole device",
+  "IconForChannel": "Channel {number}",
+  "ChannelIconsLabel": "Channel icons",
+  "Icon.Power": "Switch",
+  "Icon.Socket": "Socket",
+  "Icon.Light": "Light",
+  "Icon.Lamp": "Lamp",
+  "Icon.Fan": "Fan",
+  "Icon.Heating": "Heating",
+  "Icon.Water": "Water heater",
+  "Icon.Tv": "TV",
+  "Icon.Computer": "Computer",
+  "Icon.Printer": "Printer",
+  "Icon.Coffee": "Coffee maker",
+  "Icon.Garden": "Garden"
 }
