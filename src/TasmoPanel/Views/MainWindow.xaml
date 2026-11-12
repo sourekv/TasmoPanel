@@ -46,9 +46,8 @@
 
         <DataTemplate x:Key="DeviceCard" DataType="{x:Type vm:DeviceViewModel}">
             <!-- Cards are reordered by dragging (MainWindow.xaml.cs); the bars mark where a dropped card goes -->
-            <Grid Margin="0,0,14,14" AllowDrop="True" Background="Transparent"
-                  PreviewMouseLeftButtonDown="Card_PreviewMouseDown" PreviewMouseMove="Card_PreviewMouseMove"
-                  DragOver="Card_DragOver" DragLeave="Card_DragLeave" Drop="Card_Drop">
+            <Grid Margin="0,0,14,14" Background="Transparent"
+                  PreviewMouseLeftButtonDown="Card_PreviewMouseDown" PreviewMouseMove="Card_PreviewMouseMove">
                 <Border x:Name="Card" Width="300" Padding="16" CornerRadius="10"
                         Background="{DynamicResource CardBrush}" BorderThickness="1" BorderBrush="Transparent">
                     <StackPanel>
@@ -153,6 +152,11 @@
                            Fill="{DynamicResource AccentBrush}" Visibility="Collapsed" IsHitTestVisible="False"/>
                 <Rectangle x:Name="DropAfter" Width="4" RadiusX="2" RadiusY="2" HorizontalAlignment="Right" Margin="0,4,-9,4"
                            Fill="{DynamicResource AccentBrush}" Visibility="Collapsed" IsHitTestVisible="False"/>
+                <!-- Used instead of the side bars when the cards are in a single column -->
+                <Rectangle x:Name="DropAbove" Height="4" RadiusX="2" RadiusY="2" VerticalAlignment="Top" Margin="4,-9,4,0"
+                           Fill="{DynamicResource AccentBrush}" Visibility="Collapsed" IsHitTestVisible="False"/>
+                <Rectangle x:Name="DropBelow" Height="4" RadiusX="2" RadiusY="2" VerticalAlignment="Bottom" Margin="4,0,4,-9"
+                           Fill="{DynamicResource AccentBrush}" Visibility="Collapsed" IsHitTestVisible="False"/>
             </Grid>
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding AnyOn}" Value="True">
@@ -254,8 +258,11 @@
 
 
             <Grid>
-                <ScrollViewer x:Name="CardScroll" VerticalScrollBarVisibility="Auto" AllowDrop="True" PreviewDragOver="CardScroll_PreviewDragOver">
-                    <ItemsControl ItemsSource="{Binding View}" ItemTemplate="{StaticResource DeviceCard}">
+                <!-- The whole area takes dropped cards, also gaps and the empty space below the cards -->
+                <ScrollViewer x:Name="CardScroll" VerticalScrollBarVisibility="Auto" AllowDrop="True" Background="Transparent"
+                              PreviewDragOver="CardScroll_PreviewDragOver" DragOver="CardScroll_DragOver"
+                              DragLeave="CardScroll_DragLeave" Drop="CardScroll_Drop">
+                    <ItemsControl x:Name="CardList" ItemsSource="{Binding View}" ItemTemplate="{StaticResource DeviceCard}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>

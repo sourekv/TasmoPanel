@@ -1,3 +1,4 @@
+using System.Windows;
 using TasmoPanel.Models;
 using TasmoPanel.Services;
 using Xunit;
@@ -53,4 +54,41 @@ public class OrderTests
         });
         Assert.Equal(new[] { "3d tiskarna", "Chodba", "tiskarna" }, sorted.Select(d => d.Name));
     }
+
+    // Two rows of cards 300×200 with 14 px gaps: A B C / D
+    private static readonly Rect[] Grid =
+    {
+        new(0, 0, 300, 200), new(314, 0, 300, 200), new(628, 0, 300, 200), new(0, 214, 300, 200),
+    };
+
+    // One column: A / B / C
+    private static readonly Rect[] Column = { new(0, 0, 300, 200), new(0, 214, 300, 200), new(0, 428, 300, 200) };
+
+    [Theory]
+    [InlineData(50, 100, 0, false)]    // left half of A
+    [InlineData(500, 100, 1, true)]    // right half of B
+    [InlineData(307, 100, 0, true)]    // gap between A and B, nearer to A's right edge
+    [InlineData(900, 300, 3, true)]    // empty space right of D in its row: after D
+    [InlineData(500, 207, 1, true)]    // gap between the rows: nearest card (B above)
+    [InlineData(100, 600, 3, true)]    // below all cards: the end
+    public void DropTarget_InRows(double x, double y, int index, bool after)
+    {
+        var drop = DeviceOrder.DropTarget(Grid, new Point(x, y));
+        Assert.Equal((index, after, false), drop);
+    }
+
+    [Theory]
+    [InlineData(150, 50, 0, false)]    // upper half of A: above A
+    [InlineData(150, 300, 1, false)]   // upper half of B
+    [InlineData(150, 380, 1, true)]    // lower half of B: below B
+    [InlineData(250, 380, 1, true)]    // right side does not matter in a column
+    [InlineData(150, 900, 2, true)]    // below everything: the end
+    public void DropTarget_InColumn(double x, double y, int index, bool after)
+    {
+        var drop = DeviceOrder.DropTarget(Column, new Point(x, y));
+        Assert.Equal((index, after, true), drop);
+    }
+
+    [Fact]
+    public void DropTarget_NoCards() => Assert.Null(DeviceOrder.DropTarget(Array.Empty<Rect>(), new Point(0, 0)));
 }

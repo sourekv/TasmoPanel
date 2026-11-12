@@ -13,7 +13,7 @@
     <Product>TasmoPanel</Product>
     <AssemblyTitle>TasmoPanel</AssemblyTitle>
     <Description>Local control of Tasmota and Shelly devices</Description>
-    <Version>0.7.0</Version>
+    <Version>0.7.1</Version>
 
     <!-- Single self-contained .exe, no .NET runtime needed on the target PC. -->
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>

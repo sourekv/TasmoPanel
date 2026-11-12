@@ -156,29 +156,56 @@ public partial class MainWindow : Window
         finally { card.Opacity = 1; }
     }
 
-    private void Card_DragOver(object sender, DragEventArgs e)
+    private FrameworkElement? _markedCard;
+
+    /// <summary>Card roots (template grids) of the visible cards in display order, with their items.</summary>
+    private List<(FrameworkElement Root, DeviceViewModel Device)> VisibleCards()
     {
-        var target = (FrameworkElement)sender;
-        e.Handled = true;
-        if (e.Data.GetData(CardFormat) is not DeviceViewModel dragged || dragged == target.DataContext)
+        var cards = new List<(FrameworkElement, DeviceViewModel)>();
+        foreach (var item in CardList.Items)
         {
-            e.Effects = DragDropEffects.None;
-            ShowDropMark(target, null);
-            return;
+            if (item is not DeviceViewModel device) continue;
+            if (CardList.ItemContainerGenerator.ContainerFromItem(item) is not ContentPresenter { IsVisible: true } presenter) continue;
+            if (VisualTreeHelper.GetChildrenCount(presenter) > 0 && VisualTreeHelper.GetChild(presenter, 0) is FrameworkElement root)
+                cards.Add((root, device));
         }
-        e.Effects = DragDropEffects.Move;
-        ShowDropMark(target, after: e.GetPosition(target).X > target.ActualWidth / 2);
+        return cards;
     }
 
-    private void Card_DragLeave(object sender, DragEventArgs e) => ShowDropMark((FrameworkElement)sender, null);
-
-    private void Card_Drop(object sender, DragEventArgs e)
+    /// <summary>Card to drop next to and on which side, or null when the drop would change nothing.</summary>
+    private (FrameworkElement Root, DeviceViewModel Device, bool After, bool Column)? FindDrop(DragEventArgs e)
     {
-        var target = (FrameworkElement)sender;
-        ShowDropMark(target, null);
+        if (e.Data.GetData(CardFormat) is not DeviceViewModel dragged) return null;
+        var cards = VisibleCards();
+        var bounds = cards.Select(c => c.Root.TransformToAncestor(CardScroll)
+            .TransformBounds(new Rect(0, 0, c.Root.ActualWidth, c.Root.ActualHeight))).ToList();
+        if (DeviceOrder.DropTarget(bounds, e.GetPosition(CardScroll)) is not { } drop) return null;
+        var (root, device) = cards[drop.Index];
+        if (DeviceOrder.NewIndex(_vm.Devices, dragged, device, drop.After) < 0) return null;
+        return (root, device, drop.After, drop.Column);
+    }
+
+    private void CardScroll_DragOver(object sender, DragEventArgs e)
+    {
         e.Handled = true;
-        if (e.Data.GetData(CardFormat) is DeviceViewModel dragged && target.DataContext is DeviceViewModel over)
-            _vm.MoveCard(dragged, over, after: e.GetPosition(target).X > target.ActualWidth / 2);
+        var drop = FindDrop(e);
+        e.Effects = drop == null ? DragDropEffects.None : DragDropEffects.Move;
+        ShowDropMark(drop?.Root, drop?.After ?? false, drop?.Column ?? false);
+    }
+
+    private void CardScroll_DragLeave(object sender, DragEventArgs e)
+    {
+        var p = e.GetPosition(CardScroll);
+        if (p.X < 0 || p.Y < 0 || p.X >= CardScroll.ActualWidth || p.Y >= CardScroll.ActualHeight) ShowDropMark(null, false, false);
+    }
+
+    private void CardScroll_Drop(object sender, DragEventArgs e)
+    {
+        e.Handled = true;
+        var drop = FindDrop(e);
+        ShowDropMark(null, false, false);
+        if (drop is { } d && e.Data.GetData(CardFormat) is DeviceViewModel dragged)
+            _vm.MoveCard(dragged, d.Device, d.After);
     }
 
     /// <summary>Scrolls the card list while a card is dragged near its top or bottom edge.</summary>
@@ -190,10 +217,18 @@ public partial class MainWindow : Window
         else if (y > CardScroll.ActualHeight - edge) CardScroll.ScrollToVerticalOffset(CardScroll.VerticalOffset + step);
     }
 
-    private static void ShowDropMark(FrameworkElement card, bool? after)
+    /// <summary>Shows one bar next to <paramref name="card"/> (left/right, or above/below in a single column); null hides it.</summary>
+    private void ShowDropMark(FrameworkElement? card, bool after, bool column)
     {
-        if (card.FindName("DropBefore") is UIElement before) before.Visibility = after == false ? Visibility.Visible : Visibility.Collapsed;
-        if (card.FindName("DropAfter") is UIElement behind) behind.Visibility = after == true ? Visibility.Visible : Visibility.Collapsed;
+        if (_markedCard != null && _markedCard != card) SetMarks(_markedCard, null);
+        _markedCard = card;
+        if (card != null) SetMarks(card, column ? (after ? "DropBelow" : "DropAbove") : (after ? "DropAfter" : "DropBefore"));
+    }
+
+    private static void SetMarks(FrameworkElement card, string? visible)
+    {
+        foreach (var name in new[] { "DropBefore", "DropAfter", "DropAbove", "DropBelow" })
+            if (card.FindName(name) is UIElement mark) mark.Visibility = name == visible ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private static bool IsOnControl(DependencyObject? element, DependencyObject card)

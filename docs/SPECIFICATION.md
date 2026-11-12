@@ -1,6 +1,6 @@
 # TasmoPanel – Application Specification
 
-Version 0.7.0 · Windows 10/11 desktop application for local control of Tasmota and Shelly devices.
+Version 0.7.1 · Windows 10/11 desktop application for local control of Tasmota and Shelly devices.
 
 For how to use the app, see [USER_GUIDE.md](USER_GUIDE.md). UI texts below are quoted from the English dictionary (`en.json`); section 4 describes the languages.
 
@@ -192,7 +192,12 @@ The picture on a power button says what the channel switches; it does not change
 ### 3.10 Card order
 
 - The cards are shown in the order of `devices.json`, in *All devices* as well as in each room view. New devices (scan or manual add) are appended.
-- **Drag and drop:** pressing the left button on a card outside its controls (buttons, slider, text fields) and moving the mouse by the system drag distance starts a drag; the dragged card is shown at 45 % opacity. Over another card a 4 px accent bar appears in the gap to its left (pointer in the left half: drop before) or right (right half: drop after). Dropping moves the device in the list and saves `devices.json`; dropping on the card itself or on its current place changes nothing. Cards wrap into rows, so "after the last card of a row" and "before the first card of the next row" are the same place.
+- **Drag and drop:** pressing the left button on a card outside its controls (buttons, slider, text fields) and moving the mouse by the system drag distance starts a drag; the dragged card is shown at 45 % opacity. The whole card area accepts the drop, including gaps and the empty space below the cards. The place is chosen from the bounds of the visible cards (`DeviceOrder.DropTarget`):
+  - pointer below all cards: after the last visible card (the end);
+  - otherwise the nearest card, looking first at the cards whose row contains the pointer (so the space right of a row's last card means after it), else at all cards;
+  - cards in **rows**: left half of that card = before it, right half = after it; a 4 px accent bar is shown in the gap to its left or right;
+  - cards in a **single column** (all cards have the same X, e.g. a narrow window): upper half = above, lower half = below; the bar is horizontal, in the gap above or below the card.
+  Dropping moves the device in the list and saves `devices.json`. A drop that would not change the order (on the card itself or right next to its current place) shows no bar and does nothing. Cards wrap into rows, so "after the last card of a row" and "before the first card of the next row" are the same place.
 - In a room view the dragged card is placed next to the target card in the full list; devices of other rooms keep their order.
 - While dragging, the list scrolls by 18 px per drag event when the pointer is within 40 px of the top or bottom edge.
 - **Upgrade:** versions 0.6 and older showed cards sorted by name. If `CustomOrder` in `settings.json` is not `true`, the device list is sorted by name (current culture, case-insensitive) once at start-up, saved, and `CustomOrder` is set, so the visible order does not change.
