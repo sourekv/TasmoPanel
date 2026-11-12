@@ -11,6 +11,7 @@ Documentation:
 ## Features
 - *Add devices* window: network discovery (the local /24 networks or a custom range: `192.168.1.0/24`, `192.168.2.10-60`, single IPs) with a choice of which found devices to add and to which room; manual add by IP with automatic device type detection
 - On/off (including multi-channel relays), dimming, RGB light colours
+- Own order of the device cards: drag a card onto another one
 - Icon on each power button (switch, socket, light, lamp, fan, heating…), per device or per channel; right-click a button to change it
 - Sensors (temperature, humidity, pressure…) and energy metering (W, V, A, kWh)
 - Device detail window (Tasmota): energy details with counter resets, timers (add, edit, delete, sunrise/sunset), device time, power-on state, location, restart, firmware / network / Wi-Fi information

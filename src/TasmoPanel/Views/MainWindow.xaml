@@ -45,106 +45,115 @@
         </Style>
 
         <DataTemplate x:Key="DeviceCard" DataType="{x:Type vm:DeviceViewModel}">
-            <Border x:Name="Card" Width="300" Margin="0,0,14,14" Padding="16" CornerRadius="10"
-                    Background="{DynamicResource CardBrush}" BorderThickness="1" BorderBrush="Transparent">
-                <StackPanel>
-                    <!-- Header -->
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <StackPanel>
-                            <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                            <TextBlock Text="{Binding Subtitle}" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0"/>
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
-                            <Button Style="{StaticResource IconButton}" Content="&#xE946;" ToolTip="{loc:T DetailsTip}" AutomationProperties.Name="{loc:T DetailsTip}"
-                                    Command="{Binding DataContext.DetailsCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                    CommandParameter="{Binding}"/>
-                            <Button Style="{StaticResource IconButton}" Content="&#xE8DE;" ToolTip="{loc:T MoveToRoomTip}" AutomationProperties.Name="{loc:T MoveToRoomTip}"
-                                    Click="MoveButton_Click"/>
-                            <Button Style="{StaticResource IconButton}" Content="&#xE70F;" ToolTip="{loc:T EditTip}" AutomationProperties.Name="{loc:T EditTip}"
-                                    Command="{Binding DataContext.EditCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                    CommandParameter="{Binding}"/>
-                            <Button Style="{StaticResource IconButton}" Content="&#xE74D;" ToolTip="{loc:T RemoveTip}" AutomationProperties.Name="{loc:T RemoveTip}"
-                                    Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                    CommandParameter="{Binding}"/>
-                        </StackPanel>
-                    </Grid>
+            <!-- Cards are reordered by dragging (MainWindow.xaml.cs); the bars mark where a dropped card goes -->
+            <Grid Margin="0,0,14,14" AllowDrop="True" Background="Transparent"
+                  PreviewMouseLeftButtonDown="Card_PreviewMouseDown" PreviewMouseMove="Card_PreviewMouseMove"
+                  DragOver="Card_DragOver" DragLeave="Card_DragLeave" Drop="Card_Drop">
+                <Border x:Name="Card" Width="300" Padding="16" CornerRadius="10"
+                        Background="{DynamicResource CardBrush}" BorderThickness="1" BorderBrush="Transparent">
+                    <StackPanel>
+                        <!-- Header -->
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{Binding Subtitle}" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+                                <Button Style="{StaticResource IconButton}" Content="&#xE946;" ToolTip="{loc:T DetailsTip}" AutomationProperties.Name="{loc:T DetailsTip}"
+                                        Command="{Binding DataContext.DetailsCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        CommandParameter="{Binding}"/>
+                                <Button Style="{StaticResource IconButton}" Content="&#xE8DE;" ToolTip="{loc:T MoveToRoomTip}" AutomationProperties.Name="{loc:T MoveToRoomTip}"
+                                        Click="MoveButton_Click"/>
+                                <Button Style="{StaticResource IconButton}" Content="&#xE70F;" ToolTip="{loc:T EditTip}" AutomationProperties.Name="{loc:T EditTip}"
+                                        Command="{Binding DataContext.EditCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        CommandParameter="{Binding}"/>
+                                <Button Style="{StaticResource IconButton}" Content="&#xE74D;" ToolTip="{loc:T RemoveTip}" AutomationProperties.Name="{loc:T RemoveTip}"
+                                        Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        CommandParameter="{Binding}"/>
+                            </StackPanel>
+                        </Grid>
 
-                    <!-- Offline -->
-                    <TextBlock Text="{Binding Error, TargetNullValue=Offline}" Foreground="{DynamicResource DangerBrush}"
-                               FontSize="12" Margin="0,12,0,0" TextWrapping="Wrap"
-                               Visibility="{Binding IsOffline, Converter={StaticResource BoolToVis}}"/>
+                        <!-- Offline -->
+                        <TextBlock Text="{Binding Error, TargetNullValue=Offline}" Foreground="{DynamicResource DangerBrush}"
+                                   FontSize="12" Margin="0,12,0,0" TextWrapping="Wrap"
+                                   Visibility="{Binding IsOffline, Converter={StaticResource BoolToVis}}"/>
 
-                    <!-- Relays -->
-                    <ItemsControl ItemsSource="{Binding Channels}" Margin="0,14,0,0">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Button Style="{StaticResource PowerButton}" Command="{Binding ToggleCommand}" Margin="0,0,10,6"
-                                        ContextMenuService.IsEnabled="False" MouseRightButtonUp="PowerButton_RightClick"/>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                        <!-- Relays -->
+                        <ItemsControl ItemsSource="{Binding Channels}" Margin="0,14,0,0">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Style="{StaticResource PowerButton}" Command="{Binding ToggleCommand}" Margin="0,0,10,6"
+                                            ContextMenuService.IsEnabled="False" MouseRightButtonUp="PowerButton_RightClick"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
 
-                    <!-- Dimmer -->
-                    <Grid Margin="0,8,0,0" Visibility="{Binding HasDimmer, Converter={StaticResource BoolToVis}}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="40"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="&#xE706;" FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource MutedBrush}"
-                                   VerticalAlignment="Center" Margin="0,0,8,0"/>
-                        <Slider Grid.Column="1" Minimum="0" Maximum="100" VerticalAlignment="Center"
-                                IsMoveToPointEnabled="True" SmallChange="1" LargeChange="10"
-                                Value="{Binding Dimmer, Delay=350}"/>
-                        <TextBlock Grid.Column="2" Text="{Binding Dimmer, StringFormat={}{0} %}" TextAlignment="Right"
-                                   VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" FontSize="12"/>
-                    </Grid>
+                        <!-- Dimmer -->
+                        <Grid Margin="0,8,0,0" Visibility="{Binding HasDimmer, Converter={StaticResource BoolToVis}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="40"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="&#xE706;" FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource MutedBrush}"
+                                       VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <Slider Grid.Column="1" Minimum="0" Maximum="100" VerticalAlignment="Center"
+                                    IsMoveToPointEnabled="True" SmallChange="1" LargeChange="10"
+                                    Value="{Binding Dimmer, Delay=350}"/>
+                            <TextBlock Grid.Column="2" Text="{Binding Dimmer, StringFormat={}{0} %}" TextAlignment="Right"
+                                       VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" FontSize="12"/>
+                        </Grid>
 
-                    <!-- Colors -->
-                    <ItemsControl ItemsSource="{Binding Colors}" Margin="0,10,0,0"
-                                  Visibility="{Binding HasColor, Converter={StaticResource BoolToVis}}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Button Width="22" Height="22" Margin="0,0,6,6" Cursor="Hand" ToolTip="{Binding}"
-                                        Command="{Binding DataContext.SetColorCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                        CommandParameter="{Binding}">
-                                    <Button.Template>
-                                        <ControlTemplate TargetType="Button">
-                                            <Ellipse Fill="{Binding}" Stroke="{DynamicResource SwatchStrokeBrush}" StrokeThickness="1"/>
-                                        </ControlTemplate>
-                                    </Button.Template>
-                                </Button>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                        <!-- Colors -->
+                        <ItemsControl ItemsSource="{Binding Colors}" Margin="0,10,0,0"
+                                      Visibility="{Binding HasColor, Converter={StaticResource BoolToVis}}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Width="22" Height="22" Margin="0,0,6,6" Cursor="Hand" ToolTip="{Binding}"
+                                            Command="{Binding DataContext.SetColorCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Ellipse Fill="{Binding}" Stroke="{DynamicResource SwatchStrokeBrush}" StrokeThickness="1"/>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
 
-                    <!-- Sensors -->
-                    <ItemsControl ItemsSource="{Binding Sensors}" Margin="0,8,0,0">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Grid Margin="0,2">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="{Binding Label}" Foreground="{DynamicResource MutedBrush}" FontSize="12"/>
-                                    <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="12" FontWeight="SemiBold"/>
-                                </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
-            </Border>
+                        <!-- Sensors -->
+                        <ItemsControl ItemsSource="{Binding Sensors}" Margin="0,8,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Label}" Foreground="{DynamicResource MutedBrush}" FontSize="12"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="12" FontWeight="SemiBold"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+                <Rectangle x:Name="DropBefore" Width="4" RadiusX="2" RadiusY="2" HorizontalAlignment="Left" Margin="-9,4,0,4"
+                           Fill="{DynamicResource AccentBrush}" Visibility="Collapsed" IsHitTestVisible="False"/>
+                <Rectangle x:Name="DropAfter" Width="4" RadiusX="2" RadiusY="2" HorizontalAlignment="Right" Margin="0,4,-9,4"
+                           Fill="{DynamicResource AccentBrush}" Visibility="Collapsed" IsHitTestVisible="False"/>
+            </Grid>
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding AnyOn}" Value="True">
                     <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource CardOnBorderBrush}"/>
@@ -245,7 +254,7 @@
 
 
             <Grid>
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ScrollViewer x:Name="CardScroll" VerticalScrollBarVisibility="Auto" AllowDrop="True" PreviewDragOver="CardScroll_PreviewDragOver">
                     <ItemsControl ItemsSource="{Binding View}" ItemTemplate="{StaticResource DeviceCard}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>

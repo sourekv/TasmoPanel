@@ -129,6 +129,80 @@ public partial class MainWindow : Window
         return path;
     }
 
+    // ------------------------------------------------------------ reordering cards by dragging
+
+    private const string CardFormat = "TasmoPanel.Card";
+    private Point _dragStart;
+    private FrameworkElement? _pressedCard;
+
+    /// <summary>Remembers where a drag may start; not on buttons, sliders and other controls of the card.</summary>
+    private void Card_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        _pressedCard = IsOnControl(e.OriginalSource as DependencyObject, (DependencyObject)sender) ? null : (FrameworkElement)sender;
+        _dragStart = e.GetPosition(this);
+    }
+
+    private void Card_PreviewMouseMove(object sender, MouseEventArgs e)
+    {
+        if (_pressedCard != sender || e.LeftButton != MouseButtonState.Pressed) return;
+        var delta = e.GetPosition(this) - _dragStart;
+        if (Math.Abs(delta.X) < SystemParameters.MinimumHorizontalDragDistance &&
+            Math.Abs(delta.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+        var card = _pressedCard;
+        _pressedCard = null;
+        if (card.DataContext is not DeviceViewModel device) return;
+        card.Opacity = 0.45;
+        try { DragDrop.DoDragDrop(card, new DataObject(CardFormat, device), DragDropEffects.Move); }
+        finally { card.Opacity = 1; }
+    }
+
+    private void Card_DragOver(object sender, DragEventArgs e)
+    {
+        var target = (FrameworkElement)sender;
+        e.Handled = true;
+        if (e.Data.GetData(CardFormat) is not DeviceViewModel dragged || dragged == target.DataContext)
+        {
+            e.Effects = DragDropEffects.None;
+            ShowDropMark(target, null);
+            return;
+        }
+        e.Effects = DragDropEffects.Move;
+        ShowDropMark(target, after: e.GetPosition(target).X > target.ActualWidth / 2);
+    }
+
+    private void Card_DragLeave(object sender, DragEventArgs e) => ShowDropMark((FrameworkElement)sender, null);
+
+    private void Card_Drop(object sender, DragEventArgs e)
+    {
+        var target = (FrameworkElement)sender;
+        ShowDropMark(target, null);
+        e.Handled = true;
+        if (e.Data.GetData(CardFormat) is DeviceViewModel dragged && target.DataContext is DeviceViewModel over)
+            _vm.MoveCard(dragged, over, after: e.GetPosition(target).X > target.ActualWidth / 2);
+    }
+
+    /// <summary>Scrolls the card list while a card is dragged near its top or bottom edge.</summary>
+    private void CardScroll_PreviewDragOver(object sender, DragEventArgs e)
+    {
+        const double edge = 40, step = 18;
+        double y = e.GetPosition(CardScroll).Y;
+        if (y < edge) CardScroll.ScrollToVerticalOffset(CardScroll.VerticalOffset - step);
+        else if (y > CardScroll.ActualHeight - edge) CardScroll.ScrollToVerticalOffset(CardScroll.VerticalOffset + step);
+    }
+
+    private static void ShowDropMark(FrameworkElement card, bool? after)
+    {
+        if (card.FindName("DropBefore") is UIElement before) before.Visibility = after == false ? Visibility.Visible : Visibility.Collapsed;
+        if (card.FindName("DropAfter") is UIElement behind) behind.Visibility = after == true ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private static bool IsOnControl(DependencyObject? element, DependencyObject card)
+    {
+        for (var e = element; e != null && e != card; e = e is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(e) : LogicalTreeHelper.GetParent(e))
+            if (e is System.Windows.Controls.Primitives.ButtonBase or Slider or TextBox or System.Windows.Controls.Primitives.ScrollBar) return true;
+        return false;
+    }
+
     /// <summary>"Move to room" on a card: a menu of all rooms plus "No room", the current one checked.</summary>
     private void MoveButton_Click(object sender, RoutedEventArgs e)
     {

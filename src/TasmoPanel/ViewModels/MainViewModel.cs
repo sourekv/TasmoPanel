@@ -78,7 +78,16 @@ public class MainViewModel : ObservableObject
     public MainViewModel(AppSettings settings)
     {
         _settings = settings;
-        foreach (var cfg in DeviceStore.Load()) Devices.Add(new DeviceViewModel(cfg));
+        var configs = DeviceStore.Load();
+        bool sortOnce = !settings.CustomOrder;
+        if (sortOnce) configs = DeviceOrder.ByName(configs);
+        foreach (var cfg in configs) Devices.Add(new DeviceViewModel(cfg));
+        if (sortOnce)
+        {
+            if (configs.Count > 0) Save();
+            settings.CustomOrder = true;
+            SaveSettings();
+        }
         _roomNames = RoomBook.Merge(settings.Rooms, Devices.Select(d => d.Config));
         if (!settings.Rooms.SequenceEqual(_roomNames))
         {
@@ -89,7 +98,6 @@ public class MainViewModel : ObservableObject
 
         View = CollectionViewSource.GetDefaultView(Devices);
         View.Filter = o => o is DeviceViewModel d && MatchesRoom(d);
-        View.SortDescriptions.Add(new SortDescription(nameof(DeviceViewModel.Name), ListSortDirection.Ascending));
 
         RebuildRooms();
 
@@ -291,6 +299,15 @@ public class MainViewModel : ObservableObject
     {
         device.Config.SetDeviceIcon(icon);
         device.IconsChanged();
+        Save();
+    }
+
+    /// <summary>Puts a dragged card right before or after another card and saves the new order.</summary>
+    public void MoveCard(DeviceViewModel card, DeviceViewModel target, bool after)
+    {
+        int to = DeviceOrder.NewIndex(Devices, card, target, after);
+        if (to < 0) return;
+        Devices.Move(Devices.IndexOf(card), to);
         Save();
     }
 

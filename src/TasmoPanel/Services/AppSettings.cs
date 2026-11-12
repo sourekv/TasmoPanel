@@ -18,6 +18,12 @@ public class AppSettings
     /// <summary>Last IP range used to find devices, or null for the PC's own networks.</summary>
     public string? ScanRange { get; set; }
 
+    /// <summary>
+    /// True once the device list is in the user's own order (version 0.7+). Older versions showed the
+    /// cards sorted by name; on the first start the list is sorted by name once, so nothing moves.
+    /// </summary>
+    public bool CustomOrder { get; set; }
+
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
 
     public static string FilePath { get; } = Path.Combine(

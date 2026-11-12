@@ -1,6 +1,6 @@
 # TasmoPanel – Application Specification
 
-Version 0.6.0 · Windows 10/11 desktop application for local control of Tasmota and Shelly devices.
+Version 0.7.0 · Windows 10/11 desktop application for local control of Tasmota and Shelly devices.
 
 For how to use the app, see [USER_GUIDE.md](USER_GUIDE.md). UI texts below are quoted from the English dictionary (`en.json`); section 4 describes the languages.
 
@@ -45,7 +45,7 @@ Default size 1100 × 720, minimum 640 × 420. Window title `TasmoPanel`.
 **Main area**
 
 1. Header: selected room name; for a named room ✎ *Rename room* and 🗑 *Delete room* next to it; on the right + (*Add devices: find them on the network or add one manually*, opens section 3.8), ⟳ (*Refresh state*), ⚙ (*Settings*).
-2. Device cards in a wrapping, scrollable panel, sorted by name.
+2. Device cards in a wrapping, scrollable panel, in the user's order (section 3.10).
 3. Empty state (no devices at all): icon, *No devices yet*, a short hint and an **Add devices…** button.
 4. Empty room (devices exist, none in the selected room): the hint *No devices in this room yet. Move a device here…*.
 
@@ -188,6 +188,14 @@ The picture on a power button says what the channel switches; it does not change
 - Each device has a device icon (`Icon`). A channel uses its own icon from `ChannelIcons` if set, otherwise the device icon. Choosing the device icon for a channel removes the override; changing the device icon removes overrides equal to the new device icon.
 - **Right-click** on a power button (main window cards) opens the icon menu: disabled heading *Icon* (with *· Channel n* on multi-channel devices), then for a multi-channel device *Same as device* and a separator, then all icons with their drawings; the current choice is checked. On a single-channel device the choice sets the device icon. On a multi-channel device it sets the channel icon, and a final *Whole device* submenu sets the device icon. The choice is saved immediately.
 - The power button's accessible name is the icon name plus the channel number, e.g. *Socket 2*.
+
+### 3.10 Card order
+
+- The cards are shown in the order of `devices.json`, in *All devices* as well as in each room view. New devices (scan or manual add) are appended.
+- **Drag and drop:** pressing the left button on a card outside its controls (buttons, slider, text fields) and moving the mouse by the system drag distance starts a drag; the dragged card is shown at 45 % opacity. Over another card a 4 px accent bar appears in the gap to its left (pointer in the left half: drop before) or right (right half: drop after). Dropping moves the device in the list and saves `devices.json`; dropping on the card itself or on its current place changes nothing. Cards wrap into rows, so "after the last card of a row" and "before the first card of the next row" are the same place.
+- In a room view the dragged card is placed next to the target card in the full list; devices of other rooms keep their order.
+- While dragging, the list scrolls by 18 px per drag event when the pointer is within 40 px of the top or bottom edge.
+- **Upgrade:** versions 0.6 and older showed cards sorted by name. If `CustomOrder` in `settings.json` is not `true`, the device list is sorted by name (current culture, case-insensitive) once at start-up, saved, and `CustomOrder` is set, so the visible order does not change.
 
 ## 4. Languages
 
@@ -452,7 +460,7 @@ Folder `%APPDATA%\TasmoPanel`, independent of where the exe is:
 
 ### 10.3 Saving and recovery
 
-- `devices.json` is saved after add, edit, remove, moving a device to another room, and renaming or deleting a room that has devices.
+- `devices.json` is saved after add, edit, remove, moving a device to another room, changing an icon, moving a card (section 3.10), the one-time sorting on upgrade, and renaming or deleting a room that has devices.
 - Files are written to `<name>.tmp`, then moved over the target.
 - Save failure: warning *Could not save the settings:* followed by the error.
 - Unreadable `devices.json` at start-up: copied to `devices.json.bak`, the app starts with an empty list. The next save overwrites `devices.json`.
@@ -464,7 +472,8 @@ Folder `%APPDATA%\TasmoPanel`, independent of where the exe is:
   "Language": null,
   "Theme": null,
   "Rooms": [ "Kitchen", "Living room" ],
-  "ScanRange": "192.168.2.0/24"
+  "ScanRange": "192.168.2.0/24",
+  "CustomOrder": true
 }
 ```
 
@@ -474,6 +483,7 @@ Folder `%APPDATA%\TasmoPanel`, independent of where the exe is:
 | Theme | string or null | `"light"` or `"dark"` chosen in *Settings → Theme*; `null` = follow Windows |
 | Rooms | array of strings | Named rooms, sorted (section 6); missing = none |
 | ScanRange | string or null | Last range used in *Add devices*; `null` = default range (section 7.1) |
+| CustomOrder | bool | `true` once the device list is in the user's order (section 3.10); missing = `false` |
 
 Missing or unreadable `settings.json` means defaults. It is written when the language or theme is switched, when rooms change and when a scan starts.
 
