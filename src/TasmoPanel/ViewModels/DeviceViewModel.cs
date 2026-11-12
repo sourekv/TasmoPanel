@@ -116,6 +116,18 @@ public class DeviceViewModel : ObservableObject
         }
     }
 
+    /// <summary>The card starts a new row (row break, set by dragging cards).</summary>
+    public bool NewRow
+    {
+        get => Config.NewRow;
+        set
+        {
+            if (Config.NewRow == value) return;
+            Config.NewRow = value;
+            OnPropertyChanged();
+        }
+    }
+
     /// <summary>Called after only the room in the config changed.</summary>
     public void RoomChanged() => OnPropertyChanged(nameof(Room));
 

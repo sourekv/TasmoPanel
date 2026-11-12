@@ -302,13 +302,11 @@ public class MainViewModel : ObservableObject
         Save();
     }
 
-    /// <summary>Puts a dragged card right before or after another card and saves the new order.</summary>
-    public void MoveCard(DeviceViewModel card, DeviceViewModel target, bool after)
+    /// <summary>Puts a dragged card right before or after another card (see <see cref="DeviceOrder.Move"/>) and saves.</summary>
+    public void MoveCard(DeviceViewModel card, DeviceViewModel target, bool after, bool stack)
     {
-        int to = DeviceOrder.NewIndex(Devices, card, target, after);
-        if (to < 0) return;
-        Devices.Move(Devices.IndexOf(card), to);
-        Save();
+        if (DeviceOrder.Move(Devices, card, target, after, stack, d => d.NewRow, (d, v) => d.NewRow = v, Devices.Move))
+            Save();
     }
 
     /// <summary>Moves one device to a room ("" = no room).</summary>
@@ -438,6 +436,8 @@ public class MainViewModel : ObservableObject
     {
         if (vm == null) return;
         if (Confirm?.Invoke(L.ConfirmRemove(vm.Name)) != true) return;
+        int index = Devices.IndexOf(vm);
+        if (vm.NewRow && index + 1 < Devices.Count) Devices[index + 1].NewRow = true; // keep the row it started
         Devices.Remove(vm);
         RebuildRooms();
         Save();

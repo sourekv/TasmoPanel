@@ -172,17 +172,21 @@ public partial class MainWindow : Window
         return cards;
     }
 
-    /// <summary>Card to drop next to and on which side, or null when the drop would change nothing.</summary>
-    private (FrameworkElement Root, DeviceViewModel Device, bool After, bool Column)? FindDrop(DragEventArgs e)
+    /// <summary>Card to drop next to, the side and whether the cards get stacked, plus where to show the marker; null when nothing would change.</summary>
+    private (DeviceViewModel Device, bool After, bool Stack, FrameworkElement Mark, DeviceOrder.DropSide Side)? FindDrop(DragEventArgs e)
     {
         if (e.Data.GetData(CardFormat) is not DeviceViewModel dragged) return null;
         var cards = VisibleCards();
+        if (cards.Count == 0) return null;
         var bounds = cards.Select(c => c.Root.TransformToAncestor(CardScroll)
             .TransformBounds(new Rect(0, 0, c.Root.ActualWidth, c.Root.ActualHeight))).ToList();
-        if (DeviceOrder.DropTarget(bounds, e.GetPosition(CardScroll)) is not { } drop) return null;
-        var (root, device) = cards[drop.Index];
-        if (DeviceOrder.NewIndex(_vm.Devices, dragged, device, drop.After) < 0) return null;
-        return (root, device, drop.After, drop.Column);
+        // A card with its right margin; two of them must fit for cards to stand side by side.
+        double slot = cards[0].Root.ActualWidth + cards[0].Root.Margin.Right;
+        bool singleColumn = CardList.ActualWidth < 2 * slot;
+        if (DeviceOrder.DropTarget(bounds, e.GetPosition(CardScroll), singleColumn) is not { } drop) return null;
+        var device = cards[drop.Index].Device;
+        if (!DeviceOrder.Changes(_vm.Devices, dragged, device, drop.After, drop.Stack, d => d.NewRow)) return null;
+        return (device, drop.After, drop.Stack, cards[drop.MarkIndex].Root, drop.MarkSide);
     }
 
     private void CardScroll_DragOver(object sender, DragEventArgs e)
@@ -190,22 +194,22 @@ public partial class MainWindow : Window
         e.Handled = true;
         var drop = FindDrop(e);
         e.Effects = drop == null ? DragDropEffects.None : DragDropEffects.Move;
-        ShowDropMark(drop?.Root, drop?.After ?? false, drop?.Column ?? false);
+        ShowDropMark(drop?.Mark, drop?.Side ?? DeviceOrder.DropSide.Left);
     }
 
     private void CardScroll_DragLeave(object sender, DragEventArgs e)
     {
         var p = e.GetPosition(CardScroll);
-        if (p.X < 0 || p.Y < 0 || p.X >= CardScroll.ActualWidth || p.Y >= CardScroll.ActualHeight) ShowDropMark(null, false, false);
+        if (p.X < 0 || p.Y < 0 || p.X >= CardScroll.ActualWidth || p.Y >= CardScroll.ActualHeight) ShowDropMark(null, DeviceOrder.DropSide.Left);
     }
 
     private void CardScroll_Drop(object sender, DragEventArgs e)
     {
         e.Handled = true;
         var drop = FindDrop(e);
-        ShowDropMark(null, false, false);
+        ShowDropMark(null, DeviceOrder.DropSide.Left);
         if (drop is { } d && e.Data.GetData(CardFormat) is DeviceViewModel dragged)
-            _vm.MoveCard(dragged, d.Device, d.After);
+            _vm.MoveCard(dragged, d.Device, d.After, d.Stack);
     }
 
     /// <summary>Scrolls the card list while a card is dragged near its top or bottom edge.</summary>
@@ -217,12 +221,19 @@ public partial class MainWindow : Window
         else if (y > CardScroll.ActualHeight - edge) CardScroll.ScrollToVerticalOffset(CardScroll.VerticalOffset + step);
     }
 
-    /// <summary>Shows one bar next to <paramref name="card"/> (left/right, or above/below in a single column); null hides it.</summary>
-    private void ShowDropMark(FrameworkElement? card, bool after, bool column)
+    /// <summary>Shows one bar on the given side of <paramref name="card"/>; null hides it.</summary>
+    private void ShowDropMark(FrameworkElement? card, DeviceOrder.DropSide side)
     {
         if (_markedCard != null && _markedCard != card) SetMarks(_markedCard, null);
         _markedCard = card;
-        if (card != null) SetMarks(card, column ? (after ? "DropBelow" : "DropAbove") : (after ? "DropAfter" : "DropBefore"));
+        if (card != null)
+            SetMarks(card, side switch
+            {
+                DeviceOrder.DropSide.Top => "DropAbove",
+                DeviceOrder.DropSide.Bottom => "DropBelow",
+                DeviceOrder.DropSide.Right => "DropAfter",
+                _ => "DropBefore",
+            });
     }
 
     private static void SetMarks(FrameworkElement card, string? visible)

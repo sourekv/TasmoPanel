@@ -40,7 +40,14 @@ Your settings are stored separately from the exe (see section 11), so you can mo
 | ⟳ (Refresh state) | Reads the state of all devices now. The app also refreshes automatically every 5 seconds. |
 | ⚙ (Settings) | Settings menu: *Add devices…*, *Add room…*, *Language* (section 10) and *Theme* (section 9). |
 
-**Order of the cards.** Cards are shown in your own order, the same in every room. To change it, drag a card by an empty spot (for example its name) and drop it where it should go; an orange bar shows the place. Over a card, its left half means before it and its right half after it. When the window is so narrow that the cards are in a single column, the upper half means above and the lower half below, and the bar is horizontal. You can also drop into a gap between cards, next to the last card of a row, or into the empty space below all cards (the card goes to the end). Cards flow left to right and wrap into rows, so the layout adapts to the window width. Dragging near the top or bottom edge scrolls the list. New devices are added at the end. After updating from version 0.6 or older the cards keep their alphabetical order until you move one.
+**Order of the cards.** Cards are shown in your own order, the same in every room, left to right in rows. To change it, drag a card by an empty spot (for example its name) and drop it; an orange bar shows where it will go:
+
+- **On a card**, left half: before it; right half: after it, in the same row.
+- **Below all cards**: at the end, in a new row (the card goes *under* the others, even if it would fit next to them).
+- **In the gap above a row**: a new row of its own at that place.
+- **Narrow window** (cards in a single column): upper half of a card = above it, lower half = below it.
+
+A card that starts a new row keeps doing so when the window gets wider, so you can build groups of cards under each other (for example one row per floor). To put a card back next to another one, drop it on the right half of that card. Rows that are wider than the window still wrap on their own. Dragging near the top or bottom edge scrolls the list. New devices are added at the end. After updating from version 0.6 or older the cards keep their alphabetical order until you move one.
 
 The main window deliberately has no "switch everything on/off" button: devices are switched one at a time, so a single click can never turn off a whole room or the whole house.
 

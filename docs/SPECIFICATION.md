@@ -1,6 +1,6 @@
 # TasmoPanel – Application Specification
 
-Version 0.7.1 · Windows 10/11 desktop application for local control of Tasmota and Shelly devices.
+Version 0.8.0 · Windows 10/11 desktop application for local control of Tasmota and Shelly devices.
 
 For how to use the app, see [USER_GUIDE.md](USER_GUIDE.md). UI texts below are quoted from the English dictionary (`en.json`); section 4 describes the languages.
 
@@ -192,13 +192,18 @@ The picture on a power button says what the channel switches; it does not change
 ### 3.10 Card order
 
 - The cards are shown in the order of `devices.json`, in *All devices* as well as in each room view. New devices (scan or manual add) are appended.
-- **Drag and drop:** pressing the left button on a card outside its controls (buttons, slider, text fields) and moving the mouse by the system drag distance starts a drag; the dragged card is shown at 45 % opacity. The whole card area accepts the drop, including gaps and the empty space below the cards. The place is chosen from the bounds of the visible cards (`DeviceOrder.DropTarget`):
-  - pointer below all cards: after the last visible card (the end);
-  - otherwise the nearest card, looking first at the cards whose row contains the pointer (so the space right of a row's last card means after it), else at all cards;
-  - cards in **rows**: left half of that card = before it, right half = after it; a 4 px accent bar is shown in the gap to its left or right;
-  - cards in a **single column** (all cards have the same X, e.g. a narrow window): upper half = above, lower half = below; the bar is horizontal, in the gap above or below the card.
-  Dropping moves the device in the list and saves `devices.json`. A drop that would not change the order (on the card itself or right next to its current place) shows no bar and does nothing. Cards wrap into rows, so "after the last card of a row" and "before the first card of the next row" are the same place.
-- In a room view the dragged card is placed next to the target card in the full list; devices of other rooms keep their order.
+- **Layout** (`Views/CardWrapPanel`): cards are placed left to right in rows like a wrap panel. A device with `NewRow = true` always starts a new row (row break); the break of the first visible card has no effect. A row that does not fit the window width still wraps. In a room view only the breaks of the visible cards apply.
+- **Drag and drop:** pressing the left button on a card outside its controls (buttons, slider, text fields) and moving the mouse by the system drag distance starts a drag; the dragged card is shown at 45 % opacity. The whole card area accepts the drop, including gaps and the empty space below the cards. The place is chosen from the bounds of the visible cards (`DeviceOrder.DropTarget`); a 4 px accent bar marks it:
+
+| Situation | Pointer | Result | Bar |
+|---|---|---|---|
+| Single column (two cards do not fit side by side) | upper / lower half of the nearest card | above / below it, stacked | above / below that card |
+| Rows | below all cards | at the end, in a new row | below the first card of the last row |
+| Rows | from 26 px above a row's top edge to 10 px into it (not the first row) | a new row of its own before that row | above the row's first card |
+| Rows | elsewhere: nearest card, preferring cards whose row contains the pointer | left half: before it; right half: after it, in its row | left / right of that card |
+
+- **Row breaks on a move** (`DeviceOrder.Move`): dropped *after* a card in its row → no break; dropped *after* a card stacked (end, below in a column) → the card starts a new row; dropped *before* a card stacked (gap above a row, above in a column) → the card starts a new row and the target starts another one under it; dropped *before* a card in its row → the card takes over the target's break and the target joins its row. When the moved card started a row, the card that followed it starts that row instead, so the rows it leaves stay as they were. Removing a device does the same.
+- Dropping moves the device in the list, sets the breaks and saves `devices.json`. A drop that would change neither the order nor a break shows no bar and does nothing.
 - While dragging, the list scrolls by 18 px per drag event when the pointer is within 40 px of the top or bottom edge.
 - **Upgrade:** versions 0.6 and older showed cards sorted by name. If `CustomOrder` in `settings.json` is not `true`, the device list is sorted by name (current culture, case-insensitive) once at start-up, saved, and `CustomOrder` is set, so the visible order does not change.
 
@@ -447,7 +452,8 @@ Folder `%APPDATA%\TasmoPanel`, independent of where the exe is:
     "Room": "",
     "Password": null,
     "Icon": "Printer",
-    "ChannelIcons": null
+    "ChannelIcons": null,
+    "NewRow": false
   }
 ]
 ```
@@ -462,6 +468,7 @@ Folder `%APPDATA%\TasmoPanel`, independent of where the exe is:
 | Password | string or null | Web interface password, plain text |
 | Icon | string | Device icon (section 3.9); missing in older files = `Power` |
 | ChannelIcons | object or null | Per-channel icons, e.g. `{"1": "Light"}`; keys are zero-based channel numbers; `null` = none |
+| NewRow | bool | The card starts a new row of cards (section 3.10); missing = `false` |
 
 ### 10.3 Saving and recovery
 

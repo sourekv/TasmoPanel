@@ -38,6 +38,8 @@ public class DeviceConfig
     public DeviceIcon Icon { get; set; } = DeviceIcon.Power;
     /// <summary>Per-channel overrides of <see cref="Icon"/>, keyed by zero-based channel index. Null when none.</summary>
     public Dictionary<int, DeviceIcon>? ChannelIcons { get; set; }
+    /// <summary>The card starts a new row of cards, even if it would fit next to the previous one.</summary>
+    public bool NewRow { get; set; }
 
     public DeviceIcon IconFor(int channel) =>
         ChannelIcons != null && ChannelIcons.TryGetValue(channel, out var icon) ? icon : Icon;
