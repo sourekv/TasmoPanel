@@ -182,7 +182,7 @@ Click ⚙ (Settings) and open *Theme*. The selected option has a check mark; cho
 
 | Option | Effect |
 |---|---|
-| **Same as Windows** (default) | Follows the Windows app mode (*Settings → Personalization → Colors → Choose your app mode*) and switches as soon as you change it there. |
+| **Use Windows setting (…)** (default) | Follows the Windows app mode (*Settings → Personalization → Colors → Choose your app mode*) and switches as soon as you change it there. The brackets show the current Windows mode, e.g. *Use Windows setting (dark)*. |
 | **Light** | Always light. |
 | **Dark** | Always dark. |
 
@@ -194,7 +194,7 @@ The user interface is available in **Czech** and **English**. Click ⚙ (Setting
 
 | Option | Effect |
 |---|---|
-| **Same as Windows** (default) | Uses the Windows display language if it is Czech or English, otherwise English. |
+| **Use Windows setting (…)** (default) | Uses the Windows display language if it is Czech or English, otherwise English. The brackets show which language that is, e.g. *Use Windows setting (English)*. Choosing it again after picking a language forgets that choice. |
 | **Čeština** | Always Czech. |
 | **English** | Always English. |
 

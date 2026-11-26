@@ -60,7 +60,7 @@ public class LanguageTests
     public void EveryTypedMember_HasAKey()
     {
         var dictionary = L.LoadDictionary(L.FallbackCode);
-        var skip = new HashSet<string> { nameof(L.Current), nameof(L.FallbackCode), nameof(L.SystemLanguage) };
+        var skip = new HashSet<string> { nameof(L.Current), nameof(L.FallbackCode), nameof(L.SystemLanguage), nameof(L.SystemLanguageName) };
         var members = typeof(L).GetMembers(BindingFlags.Public | BindingFlags.Static)
             .Where(m => m is PropertyInfo { PropertyType.Name: "String" } ||
                         m is MethodInfo { ReturnType.Name: "String", IsSpecialName: false } mi &&
@@ -127,6 +127,7 @@ public class LanguageTests
         Assert.Equal(L.SystemLanguage, L.Resolve(null));
         Assert.Equal(L.SystemLanguage, L.Resolve("xx"));
         Assert.True(L.IsSupported(L.SystemLanguage));
+        Assert.Equal(L.Languages.Single(l => l.Code == L.SystemLanguage).Name, L.SystemLanguageName);
     }
 
     private static HashSet<string> Placeholders(string text) =>

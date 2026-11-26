@@ -18,7 +18,7 @@ Documentation:
 - Rooms: add, rename and delete them in the sidebar, move devices between rooms from the card
 - Custom device names, optional web interface password
 - State refreshes every 5 s
-- Light, dark or same-as-Windows theme in *Settings → Theme* (default: same as Windows), including the title bar
+- Light, dark or Windows-setting theme in *Settings → Theme* (default: same as Windows), including the title bar
 - Czech and English user interface, switchable at runtime in *Settings → Language*; default is the Windows language
 
 Supported: Tasmota (HTTP `/cm`), Shelly Gen1 (`/status`, `/relay`, `/light`), Shelly Gen2+ (RPC `/rpc/...`).

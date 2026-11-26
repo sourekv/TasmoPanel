@@ -58,6 +58,9 @@ public static class ThemeManager
 
     public static bool IsSupported(string? code) => code is LightCode or DarkCode;
 
+    /// <summary>Raised on the UI thread when Windows may have switched its app mode (also with a fixed choice).</summary>
+    public static event Action? SystemThemeChanged;
+
     public static void Start(string? preference)
     {
         Preference = IsSupported(preference) ? preference : null;
@@ -69,6 +72,7 @@ public static class ThemeManager
             {
                 var dark = EffectiveIsDark();
                 if (dark != IsDark) Apply(dark);
+                SystemThemeChanged?.Invoke();
             });
         };
         // Windows created later get their title bar coloured as soon as they have a handle.

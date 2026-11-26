@@ -3,9 +3,11 @@
   "RoomsHeader": "MÍSTNOSTI",
   "RoomAll": "Všechna zařízení",
   "RoomNone": "Bez místnosti",
-  "SameAsWindows": "Podle Windows",
+  "FollowWindowsAs": "Podle Windows ({current})",
   "ThemeLight": "Světlý",
   "ThemeDark": "Tmavý",
+  "ThemeLightLower": "světlý",
+  "ThemeDarkLower": "tmavý",
 
   "MenuSettingsTip": "Nastavení",
   "MenuLanguage": "Jazyk",

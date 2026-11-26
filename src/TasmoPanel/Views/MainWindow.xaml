@@ -33,6 +33,26 @@
             </Setter>
         </Style>
 
+        <!-- Item of the Language and Theme submenus (MenuOption); a separator option is drawn as a line. -->
+        <Style x:Key="MenuOptionStyle" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+            <Setter Property="Header" Value="{Binding Display}"/>
+            <Setter Property="IsChecked" Value="{Binding IsSelected, Mode=OneWay}"/>
+            <Setter Property="Command" Value="{Binding SelectCommand}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsSeparator}" Value="True">
+                    <Setter Property="Focusable" Value="False"/>
+                    <Setter Property="IsHitTestVisible" Value="False"/>
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="MenuItem">
+                                <Separator Style="{DynamicResource {x:Static MenuItem.SeparatorStyleKey}}"/>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
         <ContextMenu x:Key="RoomMenu" x:Shared="False">
             <MenuItem Header="{loc:T RenameRoom}" Command="{Binding RenameCommand}"/>
             <MenuItem Header="{loc:T DeleteRoom}" Command="{Binding DeleteCommand}"/>
@@ -233,23 +253,9 @@
                                 <MenuItem Header="{loc:T AddDevicesMenu}" Command="{Binding AddDevicesCommand}"/>
                                 <MenuItem Header="{loc:T AddRoomMenu}" Command="{Binding AddRoomCommand}"/>
                                 <Separator/>
-                                <MenuItem Header="{loc:T MenuLanguage}" ItemsSource="{Binding LanguageOptions}">
-                                    <MenuItem.ItemContainerStyle>
-                                        <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
-                                            <Setter Property="Header" Value="{Binding Display}"/>
-                                            <Setter Property="IsChecked" Value="{Binding IsSelected, Mode=OneWay}"/>
-                                            <Setter Property="Command" Value="{Binding SelectCommand}"/>
-                                        </Style>
-                                    </MenuItem.ItemContainerStyle>
+                                <MenuItem Header="{loc:T MenuLanguage}" ItemsSource="{Binding LanguageOptions}" ItemContainerStyle="{StaticResource MenuOptionStyle}">
                                 </MenuItem>
-                                <MenuItem Header="{loc:T MenuTheme}" ItemsSource="{Binding ThemeOptions}">
-                                    <MenuItem.ItemContainerStyle>
-                                        <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
-                                            <Setter Property="Header" Value="{Binding Display}"/>
-                                            <Setter Property="IsChecked" Value="{Binding IsSelected, Mode=OneWay}"/>
-                                            <Setter Property="Command" Value="{Binding SelectCommand}"/>
-                                        </Style>
-                                    </MenuItem.ItemContainerStyle>
+                                <MenuItem Header="{loc:T MenuTheme}" ItemsSource="{Binding ThemeOptions}" ItemContainerStyle="{StaticResource MenuOptionStyle}">
                                 </MenuItem>
                             </ContextMenu>
                         </Button.ContextMenu>

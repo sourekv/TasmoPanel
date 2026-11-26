@@ -113,9 +113,16 @@ public static class L
 
     public static string RoomAll => Text();
     public static string RoomNone => Text();
-    public static string SameAsWindows => Text();
+    /// <summary>"Follow Windows" menu item showing what Windows currently resolves to.</summary>
+    public static string FollowWindowsAs(string current) => Format(nameof(FollowWindowsAs), ("current", current));
     public static string ThemeLight => Text();
     public static string ThemeDark => Text();
+    /// <summary>Theme names as used inside a sentence (FollowWindowsAs).</summary>
+    public static string ThemeLightLower => Text();
+    public static string ThemeDarkLower => Text();
+
+    /// <summary>Native name of the language Windows resolves to (<see cref="SystemLanguage"/>).</summary>
+    public static string SystemLanguageName => List.Languages.First(l => l.Code == SystemLanguage).Name;
     public static string Scan => Text();
     public static string ScanStop => Text();
 

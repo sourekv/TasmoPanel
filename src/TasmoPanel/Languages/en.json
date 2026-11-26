@@ -3,9 +3,11 @@
   "RoomsHeader": "ROOMS",
   "RoomAll": "All devices",
   "RoomNone": "No room",
-  "SameAsWindows": "Same as Windows",
+  "FollowWindowsAs": "Use Windows setting ({current})",
   "ThemeLight": "Light",
   "ThemeDark": "Dark",
+  "ThemeLightLower": "light",
+  "ThemeDarkLower": "dark",
 
   "MenuSettingsTip": "Settings",
   "MenuLanguage": "Language",

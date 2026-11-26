@@ -44,7 +44,7 @@ public class RoomItem : ObservableObject
     public void LanguageChanged() => OnPropertyChanged(nameof(Display));
 }
 
-/// <summary>Checkable item of a settings submenu (Language, Theme). Code null = same as Windows.</summary>
+/// <summary>Checkable item of a settings submenu (Language, Theme). Code null = follow Windows.</summary>
 public class MenuOption : ObservableObject
 {
     private readonly Func<string> _display;
@@ -57,7 +57,11 @@ public class MenuOption : ObservableObject
         SelectCommand = new RelayCommand(_ => select(this));
     }
 
+    /// <summary>A separator line instead of a choice.</summary>
+    public static MenuOption Separator() => new(null, () => "", _ => { }) { IsSeparator = true };
+
     public string? Code { get; }
+    public bool IsSeparator { get; private init; }
     public string Display => _display();
     public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value); }
 
@@ -101,10 +105,13 @@ public class MainViewModel : ObservableObject
 
         RebuildRooms();
 
-        // Language names are always shown in their own language; only "Same as Windows" is translated.
-        LanguageOptions.Add(new MenuOption(null, () => L.SameAsWindows, SetLanguage));
+        // Language names are always shown in their own language; only the "follow Windows" item is translated.
+        LanguageOptions.Add(new MenuOption(null, () => L.FollowWindowsAs(L.SystemLanguageName), SetLanguage));
+        LanguageOptions.Add(MenuOption.Separator());
         foreach (var lang in L.Languages) LanguageOptions.Add(new MenuOption(lang.Code, () => lang.Name, SetLanguage));
-        ThemeOptions.Add(new MenuOption(null, () => L.SameAsWindows, SetTheme));
+        ThemeOptions.Add(new MenuOption(null,
+            () => L.FollowWindowsAs(ThemeManager.ReadSystemIsDark() ? L.ThemeDarkLower : L.ThemeLightLower), SetTheme));
+        ThemeOptions.Add(MenuOption.Separator());
         ThemeOptions.Add(new MenuOption(ThemeManager.LightCode, () => L.ThemeLight, SetTheme));
         ThemeOptions.Add(new MenuOption(ThemeManager.DarkCode, () => L.ThemeDark, SetTheme));
         MarkSelected();
@@ -119,6 +126,7 @@ public class MainViewModel : ObservableObject
         DeleteRoomCommand = new RelayCommand(_ => DeleteRoom(SelectedRoom), _ => SelectedRoom.IsNamed);
 
         L.LanguageChanged += OnLanguageChanged;
+        ThemeManager.SystemThemeChanged += () => ThemeOptions[0].LanguageChanged();
         Devices.CollectionChanged += (_, _) => OnPropertyChanged(nameof(IsRoomEmpty));
 
         _poll.Tick += async (_, _) => await RefreshAllAsync();
@@ -345,8 +353,8 @@ public class MainViewModel : ObservableObject
 
     private void MarkSelected()
     {
-        foreach (var o in LanguageOptions) o.IsSelected = o.Code == (L.IsSupported(_settings.Language) ? _settings.Language : null);
-        foreach (var o in ThemeOptions) o.IsSelected = o.Code == (ThemeManager.IsSupported(_settings.Theme) ? _settings.Theme : null);
+        foreach (var o in LanguageOptions) o.IsSelected = !o.IsSeparator && o.Code == (L.IsSupported(_settings.Language) ? _settings.Language : null);
+        foreach (var o in ThemeOptions) o.IsSelected = !o.IsSeparator && o.Code == (ThemeManager.IsSupported(_settings.Theme) ? _settings.Theme : null);
     }
 
     private void OnLanguageChanged()

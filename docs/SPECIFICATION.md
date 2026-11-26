@@ -1,6 +1,6 @@
 # TasmoPanel – Application Specification
 
-Version 0.8.0 · Windows 10/11 desktop application for local control of Tasmota and Shelly devices.
+Version 0.8.1 · Windows 10/11 desktop application for local control of Tasmota and Shelly devices.
 
 For how to use the app, see [USER_GUIDE.md](USER_GUIDE.md). UI texts below are quoted from the English dictionary (`en.json`); section 4 describes the languages.
 
@@ -59,13 +59,15 @@ The settings button opens a drop-down menu below it (left or right click):
 Add devices…
 Add room…
 ──────────
-Language  ›  ✓ Same as Windows        Theme  ›  ✓ Same as Windows
-                Čeština                             Light
-                English                             Dark
+Language  ›  ✓ Use Windows setting (English)     Theme  ›  ✓ Use Windows setting (dark)
+                ──────────────────────────────               ───────────────────────────
+                Čeština                                         Light
+                English                                         Dark
 ```
 
 - *Add devices…* opens section 3.8, *Add room…* the room name dialog (section 6).
-- *Language* has one item per option of section 4.1, *Theme* one per option of section 9.1. The active option has a check mark and semibold text.
+- *Language* has one item per option of section 4.1, *Theme* one per option of section 9.1. Each starts with the follow-Windows item, which shows in brackets what Windows currently resolves to (key `FollowWindowsAs`, e.g. *Use Windows setting (English)*, *Podle Windows (tmavý)*), then a separator and the fixed choices.
+- Exactly one item is checked (with semibold text): the follow-Windows item when nothing is saved, otherwise the saved choice.
 - Choosing an item applies it immediately, saves it (section 10.4) and closes the menu.
 - Menus use theme-aware templates (panel colour, rounded border, accent check mark) in both light and dark theme.
 - Icon buttons (+, ⟳, ⚙, ⓘ, 📁, ✎, 🗑) have accessible names equal to their tooltip, for screen readers and UI automation.
@@ -219,13 +221,14 @@ The picture on a power button says what the channel switches; it does not change
 
 | Option | Saved value | Effective language |
 |---|---|---|
-| *Same as Windows* (default) | `null` | Windows UI language (`CurrentUICulture`, then `InstalledUICulture`) if supported, otherwise the fallback (English) |
+| *Use Windows setting (…)* (default) | `null` | Windows UI language (`CurrentUICulture`, then `InstalledUICulture`) if supported, otherwise the fallback (English) |
 | *Čeština* | `"cs"` | Czech |
 | *English* | `"en"` | English |
 
-- Language names are shown in their own language; only *Same as Windows* is translated.
+- Language names are shown in their own language; only the follow-Windows item is translated. Its brackets hold the native name of the language Windows resolves to (`L.SystemLanguageName`), e.g. *Podle Windows (Čeština)*.
+- Choosing the follow-Windows item removes the saved code (`null`), so the app follows the Windows display language again.
 - Switching takes effect immediately for the whole UI, including open cards and the status line, and is saved to `settings.json` (section 10.4).
-- A saved code that is not supported (e.g. after removing a language) is treated as *Same as Windows*.
+- A saved code that is not supported (e.g. after removing a language) is treated as follow-Windows.
 - Test override: environment variable `TASMOPANEL_LANG=cs|en` sets the start language without saving it.
 
 ### 4.2 Dictionary files
@@ -267,7 +270,7 @@ Dictionary rules:
 
 ### 4.5 Adding a language
 
-Create `<code>.json` with all keys (copy `en.json` and translate) and add `{ "code": "<code>", "name": "<native name>" }` to `languages.json`. No code changes are needed. The code must be the two-letter ISO 639-1 code, so that it matches the Windows UI language for *Same as Windows*.
+Create `<code>.json` with all keys (copy `en.json` and translate) and add `{ "code": "<code>", "name": "<native name>" }` to `languages.json`. No code changes are needed. The code must be the two-letter ISO 639-1 code, so that it matches the Windows UI language for *Use Windows setting*.
 
 ## 5. Device state and refresh
 
@@ -404,17 +407,18 @@ Detail window (`TasmotaDriver.GetDetailsAsync`): `Status 0` (information, energy
 
 | Option | Saved value | Effective theme |
 |---|---|---|
-| *Same as Windows* (default) | `null` | Windows app mode, updated live |
+| *Use Windows setting (…)* (default) | `null` | Windows app mode, updated live |
 | *Light* | `"light"` | Light |
 | *Dark* | `"dark"` | Dark |
 
-- Order of precedence: test override `TASMOPANEL_THEME=light|dark` (not saved) → saved choice → Windows. An unknown saved value is treated as *Same as Windows*.
+- Order of precedence: test override `TASMOPANEL_THEME=light|dark` (not saved) → saved choice → Windows. An unknown saved value is treated as follow-Windows.
+- The follow-Windows item shows the current Windows app mode in lower case (keys `ThemeLightLower`, `ThemeDarkLower`), e.g. *Use Windows setting (dark)*; the brackets follow Windows live, also while *Light* or *Dark* is chosen. The test override does not change them.
 - Switching repaints all open windows immediately, including the title bar.
 
 ### 9.2 Implementation
 
 - Windows app mode: `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize\AppsUseLightTheme` (0 = dark). Missing or unreadable → dark.
-- Live updates via `SystemEvents.UserPreferenceChanged` (General / Color); they only change the window when the effective theme changes, so they have no effect with *Light* or *Dark*.
+- Live updates via `SystemEvents.UserPreferenceChanged` (General / Color); they only change the window when the effective theme changes, so they have no effect on the window with *Light* or *Dark*. Every such event raises `ThemeManager.SystemThemeChanged`, which refreshes the text of the follow-Windows item.
 - Title bar: `DwmSetWindowAttribute(DWMWA_USE_IMMERSIVE_DARK_MODE = 20)` on every window.
 - Colours are brush resources swapped at runtime; XAML must reference them with `DynamicResource`.
 
