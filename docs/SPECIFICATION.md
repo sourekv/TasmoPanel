@@ -1,6 +1,6 @@
 # TasmoPanel – Application Specification
 
-Version 0.8.1 · Windows 10/11 desktop application for local control of Tasmota and Shelly devices.
+Version 0.9.0 · Windows 10/11 desktop application for local control of Tasmota and Shelly devices.
 
 For how to use the app, see [USER_GUIDE.md](USER_GUIDE.md). UI texts below are quoted from the English dictionary (`en.json`); section 4 describes the languages.
 
@@ -23,7 +23,7 @@ Out of scope: other device configuration (Wi-Fi, firmware, MQTT, time zone, rule
 | Item | Value |
 |---|---|
 | OS | Windows 10 (20H1+) or 11, x64 |
-| Technology | .NET 8, WPF, MVVM without external packages |
+| Technology | .NET 10, WPF, MVVM without external packages |
 | Distribution | One self-contained, compressed `TasmoPanel.exe` (~63 MB); no runtime installation required |
 | Icon | Embedded application icon (also used for the window title bar) |
 | Installation | None – copy the exe anywhere and run it |
@@ -528,7 +528,7 @@ Missing or unreadable `settings.json` means defaults. It is written when the lan
 
 ## 14. Build
 
-Requires the .NET 8 SDK.
+Requires the .NET 10 SDK.
 
 ```
 dotnet test

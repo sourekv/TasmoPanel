@@ -1,6 +1,6 @@
 # TasmoPanel
 
-Windows app (WPF, .NET 8) for local control of **Tasmota** and **Shelly** devices: no cloud, no MQTT, no account.
+Windows app (WPF, .NET 10) for local control of **Tasmota** and **Shelly** devices: no cloud, no MQTT, no account.
 
 Documentation:
 
@@ -31,7 +31,7 @@ ESP-based devices in power-save mode (Tasmota `Sleep`) that are not yet in the P
 
 ## Build
 
-Requires the .NET 8 SDK.
+Requires the .NET 10 SDK.
 
 ```
 dotnet test
