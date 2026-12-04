@@ -85,7 +85,7 @@ Copyright (C) 2026 Vladimir Sourek
 
 This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 3 of the License. It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See [LICENSE](LICENSE) for the full text.
 
-The license applies to the versions after 0.9.0; 0.9.0 and earlier releases were published without a license.
+The license applies to all versions, including the releases up to 0.9.0 that were published before this notice was added.
 
 ## AI Disclosure
 
