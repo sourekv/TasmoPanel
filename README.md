@@ -17,7 +17,7 @@ Documentation:
 - Device detail window (Tasmota): energy details with counter resets, timers (add, edit, delete, sunrise/sunset), device time, power-on state, location, restart, firmware / network / Wi-Fi information
 - Rooms: add, rename and delete them in the sidebar, move devices between rooms from the card
 - Custom device names, optional web interface password
-- State refreshes every 5 s
+- State refreshes every 5 s; a dot on each card shows whether the device is online, even when it is switched off
 - Light, dark or Windows-setting theme in *Settings → Theme* (default: same as Windows), including the title bar
 - Czech and English user interface, switchable at runtime in *Settings → Language*; default is the Windows language
 
@@ -65,15 +65,17 @@ dotnet run --project tools/TasmoCli -- details 192.168.2.192
 src/TasmoPanel/
   Languages/     languages.json, cs.json, en.json (embedded dictionaries)
   Localization/  L (typed texts), {loc:T Key} XAML extension
-  Models/        DeviceConfig (persisted settings), DeviceState (live values),
+  Models/        DeviceConfig (persisted settings, icons), DeviceState (live values),
                  TasmotaModels (timers, detail window data)
   Services/      DeviceDriver (Tasmota, Shelly Gen1/Gen2 HTTP APIs), Discovery,
-                 DeviceStore, AppSettings (JSON in %APPDATA%), ThemeManager (light/dark palettes)
-  ViewModels/    MainViewModel, DeviceViewModel, DeviceDetailViewModel,
+                 DeviceStore, AppSettings (JSON in %APPDATA%), ThemeManager (light/dark palettes),
+                 DeviceOrder (card order and drop targets), RoomBook (rooms)
+  ViewModels/    MainViewModel, DeviceViewModel, AddDevicesViewModel, DeviceDetailViewModel,
                  TimerEditViewModel, small MVVM helpers
-  Views/         MainWindow, DeviceDialog, DeviceWindow (detail), TimerDialog
+  Views/         MainWindow, AddDevicesWindow, DeviceDialog, DeviceWindow (detail), TimerDialog,
+                 RoomNameDialog, CardWrapPanel (card rows), DeviceIcons (button icons)
 tests/
-  TasmoPanel.Tests/  dictionary consistency and timer editor tests
+  TasmoPanel.Tests/  dictionaries, card order, icons, IP ranges, rooms and timer editor
 tools/
   TasmoCli/      console test tool
   make-icon.ps1  icon generator

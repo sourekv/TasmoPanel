@@ -78,14 +78,14 @@ Fixed width 300 px. From top to bottom:
 
 | Element | Content | Visibility |
 |---|---|---|
-| Header | Connection dot (green online, red offline, grey until the first refresh; tooltip with the state), name; `host · type`; Details (ⓘ), Move to room (📁), Edit (✎) and Remove (🗑) icons | always |
+| Header | Connection dot, name; `host · type`; Details (ⓘ), Move to room (📁), Edit (✎) and Remove (🗑) icons | always |
 | Error | Description of the last failure (section 5), or *Offline* | device not reachable after the first refresh |
 | Power buttons | One round button per channel with the channel's icon (section 3.9); label `1`, `2`, … below when there are 2+ channels | channels reported by the device |
 | Brightness | Slider 0–100 with value in % | device reports a dimmer value |
 | Colours | 10 swatches: `#FFFFFF #FFD8A8 #FF3B30 #FF9500 #FFCC00 #34C759 #00C7BE #007AFF #AF52DE #FF2D55` | Tasmota reports an RGB colour (`Color` with ≥ 6 hex digits) |
 | Sensors | `label … value unit` rows; label = `[source] translated field [index]` | values reported (section 8) |
 
-Visual states: orange outline when any channel is on; 60 % opacity when offline. Power button: accent (orange) fill when on, neutral fill when off.
+Visual states: 13 px connection dot before the name, filled with the Online brush when online, Danger when offline and Muted before the first refresh (tooltip *Online*, *Offline* or *Loading…*); orange outline when any channel is on; 60 % opacity when offline. Power button: accent (orange) fill when on, neutral fill when off.
 
 **Move to room** (📁) opens a drop-down menu: disabled heading *Move to room*, the named rooms, a separator, *No room*, a separator, *Add room…*. The device's current room is checked; with no named rooms the disabled item *No rooms yet* follows *No room*. Choosing a room sets the device's `Room` and saves the device list. *Add room…* asks for a name (section 6) and moves the device into the new room.
 

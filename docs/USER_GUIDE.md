@@ -19,7 +19,7 @@ Your settings are stored separately from the exe (see section 11), so you can mo
 │ TasmoPanel      │ Kitchen ✎ 🗑                                     + ⟳ ⚙  │
 │                 │                                                        │
 │ ROOMS           │ ┌──────────────────┐ ┌──────────────────┐              │
-│ All devices     │ │ hallway ⓘ 📁 ✎ 🗑 │ │ printer ⓘ 📁 ✎ 🗑 │              │
+│ All devices     │ │ ● hallway ⓘ📁✎🗑 │ │ ● printer ⓘ📁✎🗑 │              │
 │ Kitchen         │ │ 192.168.2.190    │ │ 192.168.2.192    │              │
 │ Living room     │ │   (⏻)            │ │   (⏻)            │              │
 │                 │ │ Power    24 W    │ │ Power     0 W    │              │
@@ -101,6 +101,7 @@ Click **Save** or **Cancel**. To delete a device, click 🗑 (Remove) on its car
 
 Each card shows:
 
+- **Connection dot** before the name: green = the device answers (it is online, even when it is switched off), red = it does not answer, grey = not checked yet (just after start). Point at the dot to see the state in words.
 - **Name** and `IP · type`.
 - **ⓘ Details** opens the detail window (section 6).
 - **📁 Move to room** shows a menu of all rooms and *No room*; the current one is ticked. *Add room…* at the bottom creates a new room and moves the device into it.
@@ -110,7 +111,7 @@ Each card shows:
 - **Colour swatches** for RGB lights (Tasmota only).
 - **Sensor and energy values**: temperature, humidity, dew point, pressure, illuminance, CO₂, power (W), voltage (V), current (A), energy today and total (kWh). Labels are translated; sensor names reported by the device (e.g. `DS18B20`) are shown as they are.
 
-A card with any channel switched on has an orange outline. A device that does not respond is dimmed and shows the reason, for example *Device not responding*.
+A card with any channel switched on has an orange outline. A device that does not respond has a red dot, is dimmed and shows the reason, for example *Device not responding*.
 
 ## 6. Device details, timers and settings
 
