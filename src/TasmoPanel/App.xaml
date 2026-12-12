@@ -14,6 +14,7 @@
         <SolidColorBrush x:Key="AccentBrush" Color="#F2A93B"/>
         <SolidColorBrush x:Key="AccentTextBrush" Color="#1B1408"/>
         <SolidColorBrush x:Key="DangerBrush" Color="#E5534B"/>
+        <SolidColorBrush x:Key="OnlineBrush" Color="#3FB950"/>
         <SolidColorBrush x:Key="PowerOffBrush" Color="#3A3D44"/>
         <SolidColorBrush x:Key="CardOnBorderBrush" Color="#66F2A93B"/>
         <SolidColorBrush x:Key="SwatchStrokeBrush" Color="#55FFFFFF"/>

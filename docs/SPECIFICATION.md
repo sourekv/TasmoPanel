@@ -78,7 +78,7 @@ Fixed width 300 px. From top to bottom:
 
 | Element | Content | Visibility |
 |---|---|---|
-| Header | Name; `host · type`; Details (ⓘ), Move to room (📁), Edit (✎) and Remove (🗑) icons | always |
+| Header | Connection dot (green online, red offline, grey until the first refresh; tooltip with the state), name; `host · type`; Details (ⓘ), Move to room (📁), Edit (✎) and Remove (🗑) icons | always |
 | Error | Description of the last failure (section 5), or *Offline* | device not reachable after the first refresh |
 | Power buttons | One round button per channel with the channel's icon (section 3.9); label `1`, `2`, … below when there are 2+ channels | channels reported by the device |
 | Brightness | Slider 0–100 with value in % | device reports a dimmer value |
@@ -432,6 +432,7 @@ Detail window (`TasmotaDriver.GetDetailsAsync`): `Status 0` (information, energy
 | Muted | `#9A9DA5` | `#62666F` |
 | Accent | `#F2A93B` | `#F2A93B` |
 | Danger | `#E5534B` | `#C6372D` |
+| Online | `#3FB950` | `#1F9D3A` |
 
 ## 10. Configuration
 

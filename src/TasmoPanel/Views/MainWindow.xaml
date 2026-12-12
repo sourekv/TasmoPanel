@@ -79,7 +79,12 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel>
-                                <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                <DockPanel>
+                                    <!-- Connection state: green online, red offline, grey until the first refresh -->
+                                    <Ellipse x:Name="StateDot" DockPanel.Dock="Left" Width="13" Height="13" Margin="0,1,8,0"
+                                             VerticalAlignment="Center" Fill="{DynamicResource MutedBrush}" ToolTip="{loc:T Loading}"/>
+                                    <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
                                 <TextBlock Text="{Binding Subtitle}" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0"/>
                             </StackPanel>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
@@ -183,8 +188,14 @@
                 <DataTrigger Binding="{Binding AnyOn}" Value="True">
                     <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource CardOnBorderBrush}"/>
                 </DataTrigger>
+                <DataTrigger Binding="{Binding IsOnline}" Value="True">
+                    <Setter TargetName="StateDot" Property="Fill" Value="{DynamicResource OnlineBrush}"/>
+                    <Setter TargetName="StateDot" Property="ToolTip" Value="{loc:T Online}"/>
+                </DataTrigger>
                 <DataTrigger Binding="{Binding IsOffline}" Value="True">
                     <Setter TargetName="Card" Property="Opacity" Value="0.6"/>
+                    <Setter TargetName="StateDot" Property="Fill" Value="{DynamicResource DangerBrush}"/>
+                    <Setter TargetName="StateDot" Property="ToolTip" Value="{loc:T Offline}"/>
                 </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
