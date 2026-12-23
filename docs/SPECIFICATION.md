@@ -1,6 +1,6 @@
 # TasmoPanel – Application Specification
 
-Version 0.9.0 · Windows 10/11 desktop application for local control of Tasmota and Shelly devices.
+Version 0.10.0 · Windows 10/11 desktop application for local control of Tasmota and Shelly devices.
 
 For how to use the app, see [USER_GUIDE.md](USER_GUIDE.md). UI texts below are quoted from the English dictionary (`en.json`); section 4 describes the languages.
 
