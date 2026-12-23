@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Input;
@@ -78,6 +79,7 @@ public class MainViewModel : ObservableObject
     private readonly List<string> _roomNames;
     private RoomItem _selectedRoom = new(RoomKind.All);
     private Func<string> _status = () => "";
+    private bool _checkingUpdates;
 
     public MainViewModel(AppSettings settings)
     {
@@ -125,6 +127,8 @@ public class MainViewModel : ObservableObject
         RenameRoomCommand = new RelayCommand(_ => RenameRoom(SelectedRoom), _ => SelectedRoom.IsNamed);
         DeleteRoomCommand = new RelayCommand(_ => DeleteRoom(SelectedRoom), _ => SelectedRoom.IsNamed);
 
+        CheckUpdatesCommand = new RelayCommand(_ => CheckUpdatesAsync(), _ => !_checkingUpdates);
+
         L.LanguageChanged += OnLanguageChanged;
         ThemeManager.SystemThemeChanged += () => ThemeOptions[0].LanguageChanged();
         Devices.CollectionChanged += (_, _) => OnPropertyChanged(nameof(IsRoomEmpty));
@@ -150,6 +154,9 @@ public class MainViewModel : ObservableObject
 
     /// <summary>Yes/No question. Set by the view.</summary>
     public Func<string, bool>? Confirm { get; set; }
+
+    /// <summary>Plain message. Set by the view.</summary>
+    public Action<string>? ShowInfo { get; set; }
 
     public ObservableCollection<DeviceViewModel> Devices { get; } = new();
     public ICollectionView View { get; }
@@ -206,6 +213,7 @@ public class MainViewModel : ObservableObject
     public ICommand AddRoomCommand { get; }
     public ICommand RenameRoomCommand { get; }
     public ICommand DeleteRoomCommand { get; }
+    public ICommand CheckUpdatesCommand { get; }
 
     private void SetStatus(Func<string> status)
     {
@@ -351,6 +359,29 @@ public class MainViewModel : ObservableObject
         catch (Exception ex) { ShowError(L.SaveFailed(ex.Message)); }
     }
 
+    /// <summary>Settings → Check for updates. Only on request; the app never checks on its own.</summary>
+    private async Task CheckUpdatesAsync()
+    {
+        if (_checkingUpdates) return;
+        _checkingUpdates = true;
+        UpdateStatus();
+        Version? latest = null;
+        try { latest = await UpdateChecker.GetLatestAsync(); }
+        catch (Exception) { /* offline, GitHub error or unexpected answer: reported below */ }
+        _checkingUpdates = false;
+        UpdateStatus();
+        CommandManager.InvalidateRequerySuggested();
+
+        var current = UpdateChecker.Current;
+        if (latest == null) ShowInfo?.Invoke(L.UpdateFailed);
+        else if (latest <= current) ShowInfo?.Invoke(L.UpdateNone(current.ToString()));
+        else if (Confirm?.Invoke(L.UpdateAvailable(latest.ToString(), current.ToString())) == true)
+        {
+            try { Process.Start(new ProcessStartInfo(UpdateChecker.ReleasePage) { UseShellExecute = true }); }
+            catch (Exception ex) { ShowError(L.ErrOther(ex.Message)); }
+        }
+    }
+
     private void MarkSelected()
     {
         foreach (var o in LanguageOptions) o.IsSelected = !o.IsSeparator && o.Code == (L.IsSupported(_settings.Language) ? _settings.Language : null);
@@ -379,7 +410,9 @@ public class MainViewModel : ObservableObject
 
     private void UpdateStatus()
     {
-        SetStatus(() => Devices.Count == 0
+        SetStatus(() => _checkingUpdates
+            ? L.UpdateChecking
+            : Devices.Count == 0
             ? L.StatusNoDevices
             : L.StatusDevices(Devices.Count, Devices.Count(d => d.IsOnline)));
     }

@@ -28,6 +28,7 @@ public partial class MainWindow : Window
         };
         _vm.Confirm = question => MessageBox.Show(TopWindow(), question, "TasmoPanel",
             MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+        _vm.ShowInfo = message => MessageBox.Show(TopWindow(), message, "TasmoPanel", MessageBoxButton.OK, MessageBoxImage.Information);
         DataContext = _vm;
     }
 

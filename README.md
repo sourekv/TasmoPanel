@@ -20,10 +20,13 @@ Documentation:
 - State refreshes every 5 s; a dot on each card shows whether the device is online, even when it is switched off
 - Light, dark or Windows-setting theme in *Settings → Theme* (default: same as Windows), including the title bar
 - Czech and English user interface, switchable at runtime in *Settings → Language*; default is the Windows language
+- *Settings → Check for updates* compares your version with the latest release on GitHub, only when you ask for it
 
 Supported: Tasmota (HTTP `/cm`), Shelly Gen1 (`/status`, `/relay`, `/light`), Shelly Gen2+ (RPC `/rpc/...`).
 
 Settings are stored in `%APPDATA%\TasmoPanel\` (`devices.json` for the device list, `settings.json` for preferences), separately from the executable. Device passwords, if set, are stored in plain text.
+
+The app never checks for updates on its own. When you choose *Settings → Check for updates*, it asks GitHub for the number of the latest release; it sends no data about you or your devices, and it does not download or install anything.
 
 ### Discovery notes
 
@@ -69,13 +72,14 @@ src/TasmoPanel/
                  TasmotaModels (timers, detail window data)
   Services/      DeviceDriver (Tasmota, Shelly Gen1/Gen2 HTTP APIs), Discovery,
                  DeviceStore, AppSettings (JSON in %APPDATA%), ThemeManager (light/dark palettes),
-                 DeviceOrder (card order and drop targets), RoomBook (rooms)
+                 DeviceOrder (card order and drop targets), RoomBook (rooms),
+                 UpdateChecker (latest release on GitHub)
   ViewModels/    MainViewModel, DeviceViewModel, AddDevicesViewModel, DeviceDetailViewModel,
                  TimerEditViewModel, small MVVM helpers
   Views/         MainWindow, AddDevicesWindow, DeviceDialog, DeviceWindow (detail), TimerDialog,
                  RoomNameDialog, CardWrapPanel (card rows), DeviceIcons (button icons)
 tests/
-  TasmoPanel.Tests/  dictionaries, card order, icons, IP ranges, rooms and timer editor
+  TasmoPanel.Tests/  dictionaries, card order, icons, IP ranges, rooms, timer editor and update check
 tools/
   TasmoCli/      console test tool
   make-icon.ps1  icon generator

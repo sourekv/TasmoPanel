@@ -135,6 +135,11 @@ public static class L
     public static string AddedCount(int count) => Format(nameof(AddedCount), ("count", count));
     public static string StatusScanStopped => Text();
 
+    public static string UpdateChecking => Text();
+    public static string UpdateNone(string current) => Format(nameof(UpdateNone), ("current", current));
+    public static string UpdateAvailable(string latest, string current) => Format(nameof(UpdateAvailable), ("latest", latest), ("current", current));
+    public static string UpdateFailed => Text();
+
     public static string ErrorCaption => Text();
     public static string SaveFailed(string message) => Format(nameof(SaveFailed), ("message", message));
     public static string ConfirmRemove(string name) => Format(nameof(ConfirmRemove), ("name", name));

@@ -14,7 +14,7 @@ TasmoPanel lets one Windows user control Tasmota and Shelly devices in the home 
 - for Tasmota: manage timers, reset energy counters, set power-on state and location, restart, and show device information (section 3.6),
 - group devices into rooms.
 
-All communication is plain HTTP from the PC to the device. No cloud service, MQTT broker or account is involved.
+All communication is plain HTTP from the PC to the device. No cloud service, MQTT broker or account is involved. The only request outside the home network is the update check, made when the user asks for it (section 3.11).
 
 Out of scope: other device configuration (Wi-Fi, firmware, MQTT, time zone, rules), timers and settings of Shelly devices, automations beyond Tasmota timers, access from outside the LAN, history and charts, multiple Windows users sharing one configuration.
 
@@ -63,10 +63,13 @@ Language  ›  ✓ Use Windows setting (English)     Theme  ›  ✓ Use Windows
                 ──────────────────────────────               ───────────────────────────
                 Čeština                                         Light
                 English                                         Dark
+──────────
+Check for updates…
 ```
 
 - *Add devices…* opens section 3.8, *Add room…* the room name dialog (section 6).
 - *Language* has one item per option of section 4.1, *Theme* one per option of section 9.1. Each starts with the follow-Windows item, which shows in brackets what Windows currently resolves to (key `FollowWindowsAs`, e.g. *Use Windows setting (English)*, *Podle Windows (tmavý)*), then a separator and the fixed choices.
+- *Check for updates…* is described in section 3.11.
 - Exactly one item is checked (with semibold text): the follow-Windows item when nothing is saved, otherwise the saved choice.
 - Choosing an item applies it immediately, saves it (section 10.4) and closes the menu.
 - Menus use theme-aware templates (panel colour, rounded border, accent check mark) in both light and dark theme.
@@ -209,6 +212,20 @@ The picture on a power button says what the channel switches; it does not change
 - While dragging, the list scrolls by 18 px per drag event when the pointer is within 40 px of the top or bottom edge.
 - **Upgrade:** versions 0.6 and older showed cards sorted by name. If `CustomOrder` in `settings.json` is not `true`, the device list is sorted by name (current culture, case-insensitive) once at start-up, saved, and `CustomOrder` is set, so the visible order does not change.
 
+### 3.11 Update check
+
+*Settings → Check for updates…* (`Services/UpdateChecker`). It runs only when the user chooses it; nothing is checked, downloaded or installed in the background.
+
+- Request: `GET https://api.github.com/repos/sourekv/TasmoPanel/releases/latest` over HTTPS, timeout 10 s, `User-Agent: TasmoPanel`. No data about the user or the devices is sent. GitHub leaves out drafts and pre-releases.
+- The version is read from `tag_name` (`v0.9.0`) and compared by number with the assembly version, using major, minor and patch.
+- While it runs, the status line shows *Checking for updates…* and the menu item is disabled.
+
+| Result | Message |
+|---|---|
+| Same or older release | *You have the latest version ({current}).* |
+| Newer release | *A newer version {latest} is available, you have {current}. Open the download page?* Yes opens `https://github.com/sourekv/TasmoPanel/releases/latest` in the default browser |
+| No connection, GitHub error or unexpected answer | *Could not check for updates. Check your internet connection and try again later.* The app keeps working |
+
 ## 4. Languages
 
 - Supported: Czech (`cs`) and English (`en`). Each language has its own complete dictionary; no language falls back to another.
@@ -267,6 +284,8 @@ Dictionary rules:
 - language resolution does not prefer saved → system → fallback.
 
 `tests/TasmoPanel.Tests/TimerTests.cs` checks the timer JSON sent to Tasmota, the Sunday-first day string, the *used slot* rule and the timer dialog validation (section 3.7).
+
+`tests/TasmoPanel.Tests/UpdateTests.cs` checks reading and comparing the release version (section 3.11).
 
 ### 4.5 Adding a language
 
@@ -514,7 +533,7 @@ Missing or unreadable `settings.json` means defaults. It is written when the lan
 - All device traffic is unencrypted HTTP inside the LAN, as the device firmware offers it.
 - Tasmota passwords are sent in the URL query string; Shelly Gen1 passwords as HTTP Basic auth.
 - Passwords are stored in plain text in `devices.json` (protected only by the Windows user profile).
-- The app opens no listening ports and contacts nothing outside the configured device addresses.
+- The app opens no listening ports and contacts only the configured device addresses, the addresses of a scan started by the user and, when the user checks for updates, `api.github.com` (section 3.11).
 
 ## 13. Known limitations
 

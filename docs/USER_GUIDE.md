@@ -38,7 +38,7 @@ Your settings are stored separately from the exe (see section 11), so you can mo
 | ✎ 🗑 next to the room name | Rename or delete the selected room; shown only for your own rooms. |
 | + (Add devices) | Opens the *Add devices* window: find devices on the network or add one manually (sections 3 and 4). |
 | ⟳ (Refresh state) | Reads the state of all devices now. The app also refreshes automatically every 5 seconds. |
-| ⚙ (Settings) | Settings menu: *Add devices…*, *Add room…*, *Language* (section 10) and *Theme* (section 9). |
+| ⚙ (Settings) | Settings menu: *Add devices…*, *Add room…*, *Language* (section 10), *Theme* (section 9) and *Check for updates…* (section 13). |
 
 **Order of the cards.** Cards are shown in your own order, the same in every room, left to right in rows. To change it, drag a card by an empty spot (for example its name) and drop it; an orange bar shows where it will go:
 
@@ -228,3 +228,13 @@ To move TasmoPanel to another PC, copy the exe and this folder. If `devices.json
 | A timer runs at the wrong time | Compare *Device time* in the detail window with your clock. If it is off, set the time zone on the device (Tasmota `Timezone`, `TimeStd`, `TimeDst`). For sunrise/sunset timers, set the device's location. |
 | A timer did not run at all | Check that the timer and *Timers active* are both on, that the day is selected and that switching is not locked on the device (Tasmota `PowerLock`, e.g. set by another app). A timer without *Repeat* disables itself after running once. |
 | Devices disappeared | Check that `%APPDATA%\TasmoPanel\devices.json` exists and that you are logged in as the same Windows user. |
+
+## 13. Checking for a new version
+
+Click ⚙ (Settings) and choose **Check for updates…**. The app asks GitHub for the latest release and tells you the result:
+
+- You have the latest version.
+- A newer version is available: click **Yes** to open the download page in your browser. Download the new `TasmoPanel.exe`, close the app and replace the old file. Your devices and settings stay, because they are stored separately (section 11).
+- The check failed, for example without an internet connection. The app works on as usual; try again later.
+
+The app never checks on its own, does not download or install anything, and sends no data about you or your devices. In the Czech interface the item is *Nastavení → Zkontrolovat aktualizace…*.
