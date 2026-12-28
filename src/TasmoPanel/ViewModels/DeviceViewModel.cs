@@ -74,6 +74,12 @@ public class DeviceViewModel : ObservableObject
     }
 
     public DeviceConfig Config { get; }
+
+    /// <summary>Asks the user before a device with <see cref="DeviceConfig.ConfirmOff"/> is switched off.</summary>
+    public Func<string, bool>? ConfirmOff { get; init; }
+
+    private bool MaySwitchOff(string name) => !Config.ConfirmOff || ConfirmOff?.Invoke(L.ConfirmSwitchOff(name)) == true;
+
     public string Name => Config.Name;
     public string Room => Config.Room;
     public string Subtitle => $"{Config.Host} · {KindLabel}";
@@ -111,9 +117,25 @@ public class DeviceViewModel : ObservableObject
         get => _dimmer;
         set
         {
+            int previous = _dimmer;
             if (!Set(ref _dimmer, value) || _applyingState) return;
-            _ = RunAsync(() => _driver.SetDimmerAsync(value));
+            _ = SendDimmerAsync(value, previous);
         }
+    }
+
+    /// <summary>Brightness 0 switches the light off, so a protected device asks first.</summary>
+    private async Task SendDimmerAsync(int value, int previous)
+    {
+        if (value == 0 && Config.ConfirmOff)
+        {
+            await Task.Yield(); // let the slider finish its update before a modal question
+            if (!MaySwitchOff(Name))
+            {
+                Set(ref _dimmer, previous, nameof(Dimmer));
+                return;
+            }
+        }
+        await RunAsync(() => _driver.SetDimmerAsync(value));
     }
 
     /// <summary>The card starts a new row (row break, set by dragging cards).</summary>
@@ -169,6 +191,7 @@ public class DeviceViewModel : ObservableObject
 
     public Task SetPowerAsync(int channel, bool on)
     {
+        if (!on && !MaySwitchOff(Channels.Count > 1 ? $"{Name} – {L.IconForChannel(channel + 1)}" : Name)) return Task.CompletedTask;
         if (channel < Channels.Count) Channels[channel].IsOn = on; // optimistic
         OnPropertyChanged(nameof(AnyOn));
         return RunAsync(() => _driver.SetPowerAsync(channel, on));

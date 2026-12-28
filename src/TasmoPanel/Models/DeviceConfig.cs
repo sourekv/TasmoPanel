@@ -40,6 +40,8 @@ public class DeviceConfig
     public Dictionary<int, DeviceIcon>? ChannelIcons { get; set; }
     /// <summary>The card starts a new row of cards, even if it would fit next to the previous one.</summary>
     public bool NewRow { get; set; }
+    /// <summary>Ask before the app switches the device off (protection against an accidental click).</summary>
+    public bool ConfirmOff { get; set; }
 
     public DeviceIcon IconFor(int channel) =>
         ChannelIcons != null && ChannelIcons.TryGetValue(channel, out var icon) ? icon : Icon;

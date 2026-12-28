@@ -94,6 +94,7 @@ To add a device by its address, click **Add manually…** in the *Add devices* w
 | **Icon** | Picture on the device's power buttons (section 5). |
 | **Channel icons** | Only for devices with several relays: an own icon for each channel, or *Same as device*. |
 | **Web interface password (optional)** | Only if the device's web interface is password protected (section 8). |
+| **Ask before switching off** | Protection against an accidental click, off by default (section 5). |
 
 Click **Save** or **Cancel**. To delete a device, click 🗑 (Remove) on its card and confirm. This only removes it from TasmoPanel; the device itself is not changed.
 
@@ -107,6 +108,7 @@ Each card shows:
 - **📁 Move to room** shows a menu of all rooms and *No room*; the current one is ticked. *Add room…* at the bottom creates a new room and moves the device into it.
 - **Power button** for each relay channel. Orange = on, grey = off. Devices with several relays show one button per channel, numbered below. Click to toggle.
   **Right-click** the button to choose its icon: Switch (default), Socket, Light, Lamp, Fan, Heating, Water heater, TV, Computer, Printer, Coffee maker, Garden. On a device with one relay this sets the device icon. On a device with several relays it sets the icon of that channel (or *Same as device*), and the *Whole device* submenu sets the icon of all channels without their own icon. The same choice is in the Edit dialog (section 4).
+- **Protection against switching off by accident** (optional). Edit the device (✎) and tick *Ask before switching off*, for example for a 3D printer. The app then asks *Switch off “…”?* before it switches the device off, also when you move the brightness to 0. *No* is preselected. Switching on never asks. The protection works only in TasmoPanel: the button on the device, its timers, its web interface and other apps still switch it off without asking.
 - **Brightness slider** for dimmable lights. The value is sent once you stop moving the slider.
 - **Colour swatches** for RGB lights (Tasmota only).
 - **Sensor and energy values**: temperature, humidity, dew point, pressure, illuminance, CO₂, power (W), voltage (V), current (A), energy today and total (kWh). Labels are translated; sensor names reported by the device (e.g. `DS18B20`) are shown as they are.

@@ -87,7 +87,7 @@ public class MainViewModel : ObservableObject
         var configs = DeviceStore.Load();
         bool sortOnce = !settings.CustomOrder;
         if (sortOnce) configs = DeviceOrder.ByName(configs);
-        foreach (var cfg in configs) Devices.Add(new DeviceViewModel(cfg));
+        foreach (var cfg in configs) Devices.Add(CreateDevice(cfg));
         if (sortOnce)
         {
             if (configs.Count > 0) Save();
@@ -154,6 +154,9 @@ public class MainViewModel : ObservableObject
 
     /// <summary>Yes/No question. Set by the view.</summary>
     public Func<string, bool>? Confirm { get; set; }
+
+    /// <summary>Question before a protected device is switched off. Set by the view.</summary>
+    public Func<string, bool>? ConfirmOff { get; set; }
 
     /// <summary>Plain message. Set by the view.</summary>
     public Action<string>? ShowInfo { get; set; }
@@ -417,6 +420,9 @@ public class MainViewModel : ObservableObject
             : L.StatusDevices(Devices.Count, Devices.Count(d => d.IsOnline)));
     }
 
+    private DeviceViewModel CreateDevice(DeviceConfig config) =>
+        new(config) { ConfirmOff = question => ConfirmOff?.Invoke(question) == true };
+
     private async Task RefreshAllAsync()
     {
         await Task.WhenAll(Devices.ToList().Select(d => d.RefreshAsync()));
@@ -435,7 +441,7 @@ public class MainViewModel : ObservableObject
         {
             if (IsKnownHost(cfg.Host)) continue;
             cfg.Room = room;
-            var vm = new DeviceViewModel(cfg);
+            var vm = CreateDevice(cfg);
             Devices.Add(vm);
             _ = vm.RefreshAsync();
             added++;
@@ -453,7 +459,7 @@ public class MainViewModel : ObservableObject
     {
         var cfg = new DeviceConfig { Room = room };
         if (ShowDeviceDialog?.Invoke(cfg, _roomNames, 0) != true) return null;
-        var vm = new DeviceViewModel(cfg);
+        var vm = CreateDevice(cfg);
         Devices.Add(vm);
         EnsureRoom(cfg.Room);
         RebuildRooms();

@@ -94,7 +94,7 @@ Visual states: 13 px connection dot before the name, filled with the Online brus
 
 ### 3.4 Device dialog (Add / Edit)
 
-Modal, centred on the main window. Fields: **Name**, **IP address or hostname** + **Detect**, **Type** (`Tasmota`, `ShellyGen1`, `ShellyGen2`), **Room** (editable combo with existing rooms), **Icon** (combo of all icons with their drawings), **Channel icons** (one combo per channel: *Same as device* + all icons; shown only when editing a device that currently reports 2+ channels), **Web interface password (optional)**, info line, **Cancel** / **Save**.
+Modal, centred on the main window. Fields: **Name**, **IP address or hostname** + **Detect**, **Type** (`Tasmota`, `ShellyGen1`, `ShellyGen2`), **Room** (editable combo with existing rooms), **Icon** (combo of all icons with their drawings), **Channel icons** (one combo per channel: *Same as device* + all icons; shown only when editing a device that currently reports 2+ channels), **Web interface password (optional)**, **Ask before switching off** (check box, section 3.12), info line, **Cancel** / **Save**.
 
 - Heading and window title *Add device* when the host is empty, otherwise *Edit device*.
 - Focus: host field when adding, name field when editing.
@@ -226,6 +226,15 @@ The picture on a power button says what the channel switches; it does not change
 | Newer release | *A newer version {latest} is available, you have {current}. Open the download page?* Yes opens `https://github.com/sourekv/TasmoPanel/releases/latest` in the default browser |
 | No connection, GitHub error or unexpected answer | *Could not check for updates. Check your internet connection and try again later.* The app keeps working |
 
+### 3.12 Protection against switching off by accident
+
+Optional, per device (`ConfirmOff`), off by default; set with *Ask before switching off* in the device dialog.
+
+- Before the app sends a switch-off command to a protected device, it asks *Switch off “{name}”?* (Yes/No, *No* is the default button). On a device with 2+ channels the name is followed by *Channel {n}*.
+- It covers the power buttons on the card and in the detail window, and brightness 0, which switches the light off. *No* sends nothing and returns the slider to its previous value.
+- Switching on, other brightness values and colours never ask. *Restart device* has its own confirmation (section 3.6).
+- The protection exists only in the app. The physical button, timers, rules, the web interface and other apps are not affected.
+
 ## 4. Languages
 
 - Supported: Czech (`cs`) and English (`en`). Each language has its own complete dictionary; no language falls back to another.
@@ -286,6 +295,8 @@ Dictionary rules:
 `tests/TasmoPanel.Tests/TimerTests.cs` checks the timer JSON sent to Tasmota, the Sunday-first day string, the *used slot* rule and the timer dialog validation (section 3.7).
 
 `tests/TasmoPanel.Tests/UpdateTests.cs` checks reading and comparing the release version (section 3.11).
+
+`tests/TasmoPanel.Tests/ConfirmOffTests.cs` checks that a protected device stays on when the question is declined (section 3.12).
 
 ### 4.5 Adding a language
 
@@ -477,7 +488,8 @@ Folder `%APPDATA%\TasmoPanel`, independent of where the exe is:
     "Password": null,
     "Icon": "Printer",
     "ChannelIcons": null,
-    "NewRow": false
+    "NewRow": false,
+    "ConfirmOff": false
   }
 ]
 ```
@@ -493,6 +505,7 @@ Folder `%APPDATA%\TasmoPanel`, independent of where the exe is:
 | Icon | string | Device icon (section 3.9); missing in older files = `Power` |
 | ChannelIcons | object or null | Per-channel icons, e.g. `{"1": "Light"}`; keys are zero-based channel numbers; `null` = none |
 | NewRow | bool | The card starts a new row of cards (section 3.10); missing = `false` |
+| ConfirmOff | bool | Ask before switching the device off (section 3.12); missing = `false` |
 
 ### 10.3 Saving and recovery
 

@@ -11,6 +11,7 @@ Documentation:
 ## Features
 - *Add devices* window: network discovery (the local /24 networks or a custom range: `192.168.1.0/24`, `192.168.2.10-60`, single IPs) with a choice of which found devices to add and to which room; manual add by IP with automatic device type detection
 - On/off (including multi-channel relays), dimming, RGB light colours
+- Optional protection against switching a device off by accident: the app asks first (set per device)
 - Own order of the device cards: drag a card next to another one, or under the others to start a new row
 - Icon on each power button (switch, socket, light, lamp, fan, heating…), per device or per channel; right-click a button to change it
 - Sensors (temperature, humidity, pressure…) and energy metering (W, V, A, kWh)
@@ -79,7 +80,7 @@ src/TasmoPanel/
   Views/         MainWindow, AddDevicesWindow, DeviceDialog, DeviceWindow (detail), TimerDialog,
                  RoomNameDialog, CardWrapPanel (card rows), DeviceIcons (button icons)
 tests/
-  TasmoPanel.Tests/  dictionaries, card order, icons, IP ranges, rooms, timer editor and update check
+  TasmoPanel.Tests/  dictionaries, card order, icons, IP ranges, rooms, timer editor, update check and switch-off protection
 tools/
   TasmoCli/      console test tool
   make-icon.ps1  icon generator

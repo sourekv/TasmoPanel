@@ -144,6 +144,8 @@ public static class L
     public static string SaveFailed(string message) => Format(nameof(SaveFailed), ("message", message));
     public static string ConfirmRemove(string name) => Format(nameof(ConfirmRemove), ("name", name));
 
+    public static string ConfirmSwitchOff(string name) => Format(nameof(ConfirmSwitchOff), ("name", name));
+
     public static string AddRoom => Text();
     public static string AddRoomMenu => Text();
     public static string RenameRoom => Text();

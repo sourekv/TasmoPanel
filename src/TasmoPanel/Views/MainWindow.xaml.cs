@@ -28,6 +28,9 @@ public partial class MainWindow : Window
         };
         _vm.Confirm = question => MessageBox.Show(TopWindow(), question, "TasmoPanel",
             MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+        // "No" is the default button, so that a stray Enter or Space does not switch the device off.
+        _vm.ConfirmOff = question => MessageBox.Show(TopWindow(), question, "TasmoPanel",
+            MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
         _vm.ShowInfo = message => MessageBox.Show(TopWindow(), message, "TasmoPanel", MessageBoxButton.OK, MessageBoxImage.Information);
         DataContext = _vm;
     }

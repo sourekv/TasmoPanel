@@ -27,6 +27,7 @@ public partial class DeviceDialog : Window
         NameBox.Text = config.Name;
         HostBox.Text = config.Host;
         PasswordBox.Password = config.Password ?? "";
+        ConfirmOffBox.IsChecked = config.ConfirmOff;
 
         IconBox.ItemsSource = _deviceIcons;
         IconBox.SelectedItem = _deviceIcons.First(o => o.Value == config.Icon);
@@ -82,6 +83,7 @@ public partial class DeviceDialog : Window
         _config.Kind = KindBox.SelectedItem is DeviceKind k ? k : DeviceKind.Tasmota;
         _config.Room = RoomBox.Text.Trim();
         _config.Password = string.IsNullOrEmpty(PasswordBox.Password) ? null : PasswordBox.Password;
+        _config.ConfirmOff = ConfirmOffBox.IsChecked == true;
         _config.SetDeviceIcon(IconBox.SelectedItem is IconOption { Value: { } icon } ? icon : DeviceIcon.Power);
         foreach (var row in _channelIcons) _config.SetChannelIcon(row.Index, row.Selected.Value);
         DialogResult = true;
